@@ -292,6 +292,49 @@
       transform: translateY(-3px);
     }
 
+    /* Боковая лента новостей: широкий блок справа с плавной прокруткой сверху вниз */
+    .news-ticker-viewport {
+      position: relative;
+      height: 760px;
+      overflow: hidden;
+      mask-image: linear-gradient(180deg, transparent 0%, #000 6%, #000 94%, transparent 100%);
+      -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 6%, #000 94%, transparent 100%);
+    }
+
+    .news-ticker-track {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      animation: newsScrollDown var(--news-dur, 32s) linear infinite;
+      will-change: transform;
+    }
+
+    .news-ticker-viewport:hover .news-ticker-track {
+      animation-play-state: paused;
+    }
+
+    @keyframes newsScrollDown {
+      0% {
+        transform: translate3d(0, -50%, 0);
+      }
+      100% {
+        transform: translate3d(0, 0%, 0);
+      }
+    }
+
+    .news-mini-item {
+      background: rgba(6, 19, 38, 0.88);
+      border: 1px solid rgba(147, 197, 253, 0.24);
+      border-radius: 16px;
+      padding: 15px 18px;
+      transition: border-color 0.25s var(--ease-silk), background-color 0.25s var(--ease-silk), transform 0.25s var(--ease-silk);
+    }
+
+    .news-mini-item:hover {
+      border-color: rgba(125, 211, 252, 0.52);
+      background: rgba(12, 32, 62, 0.95);
+    }
+
     /* Карточка справочника медикаментов */
     .med-card {
       background: linear-gradient(155deg, rgba(15, 37, 72, 0.9) 0%, rgba(9, 24, 48, 0.88) 100%);
@@ -495,7 +538,7 @@
 
   <!-- Шапка -->
   <header class="sticky top-0 z-20 border-b border-sky-200/15 bg-[#071326]/88 backdrop-blur-xl">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+    <div class="max-w-[1540px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
       <div class="flex items-center gap-3.5">
         <div class="relative w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white font-semibold shadow-md">
           <span class="orbit-ring absolute inset-0 rounded-xl border border-dashed border-sky-200/40"></span>
@@ -603,7 +646,7 @@
   </section>
 
   <!-- Контент навигатора после входа -->
-  <main id="app-view" class="hidden relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-8">
+  <main id="app-view" class="hidden relative z-10 max-w-[1540px] mx-auto px-4 sm:px-6 py-8">
 
     <!-- Переключение между отдельными страницами -->
     <nav class="flex items-center gap-2.5 flex-wrap mb-6" aria-label="Разделы навигатора">
@@ -618,6 +661,10 @@
       <button type="button" id="tab-oath" onclick="switchPage('oath')"
         class="page-tab px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
         Клятва Гиппократа
+      </button>
+      <button type="button" id="tab-news" onclick="switchPage('news')"
+        class="page-tab px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+        Новости
       </button>
       <button type="button" id="tab-cabinet" onclick="switchPage('cabinet')"
         class="page-tab px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
@@ -660,60 +707,89 @@
         </div>
       </div>
 
-      <!-- Поиск и фильтры -->
-      <div class="flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center mb-8">
-        <div class="relative flex-1 max-w-md">
-          <input
-            id="search-input"
-            type="text"
-            placeholder="Поиск по таблицам и разделам..."
-            oninput="renderCards()"
-            class="framed-input w-full pl-10 pr-4 py-2.5 rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none transition-all duration-500"
-          />
-          <svg class="w-4 h-4 text-sky-200/65 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/>
-          </svg>
+      <!-- Основная сетка: карточки навигатора слева не ужимаются, блок новостей вытянут вправо -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-8">
+          <!-- Поиск и фильтры -->
+          <div class="flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center mb-8">
+            <div class="relative flex-1 max-w-md">
+              <input
+                id="search-input"
+                type="text"
+                placeholder="Поиск по таблицам и разделам..."
+                oninput="renderCards()"
+                class="framed-input w-full pl-10 pr-4 py-2.5 rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none transition-all duration-500"
+              />
+              <svg class="w-4 h-4 text-sky-200/65 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/>
+              </svg>
+            </div>
+
+            <div class="flex gap-2 flex-wrap" id="category-filters">
+              <button type="button" onclick="setCategory('all')" data-cat="all"
+                class="cat-btn filter-btn is-active px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer">
+                Все ресурсы
+              </button>
+              <button type="button" onclick="setCategory('sheets')" data-cat="sheets"
+                class="cat-btn filter-btn px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer">
+                Google Таблицы
+              </button>
+              <button type="button" onclick="setCategory('forum')" data-cat="forum"
+                class="cat-btn filter-btn px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer">
+                Форум и правила
+              </button>
+              <button type="button" onclick="setCategory('social')" data-cat="social"
+                class="cat-btn filter-btn px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer">
+                Сообщества и связь
+              </button>
+            </div>
+          </div>
+
+          <!-- Секция руководства -->
+          <section id="manager-section" class="hidden mb-10 section-anim">
+            <div class="flex items-center gap-2 mb-4">
+              <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+              <h2 class="text-xs font-semibold uppercase tracking-widest text-amber-300">Доступ руководства</h2>
+              <span id="manager-count" class="text-xs text-slate-400 ml-auto"></span>
+            </div>
+            <div id="manager-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+          </section>
+
+          <!-- Секция сотрудников -->
+          <section id="worker-section" class="section-anim">
+            <div class="flex items-center gap-2 mb-4">
+              <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+              <h2 class="text-xs font-semibold uppercase tracking-widest text-sky-200">Ресурсы сотрудников</h2>
+              <span id="worker-count" class="text-xs text-slate-400 ml-auto"></span>
+            </div>
+            <div id="worker-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+          </section>
         </div>
 
-        <div class="flex gap-2 flex-wrap" id="category-filters">
-          <button type="button" onclick="setCategory('all')" data-cat="all"
-            class="cat-btn filter-btn is-active px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer">
-            Все ресурсы
-          </button>
-          <button type="button" onclick="setCategory('sheets')" data-cat="sheets"
-            class="cat-btn filter-btn px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer">
-            Google Таблицы
-          </button>
-          <button type="button" onclick="setCategory('forum')" data-cat="forum"
-            class="cat-btn filter-btn px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer">
-            Форум и правила
-          </button>
-          <button type="button" onclick="setCategory('social')" data-cat="social"
-            class="cat-btn filter-btn px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer">
-            Сообщества и связь
-          </button>
-        </div>
+        <!-- Правый блок: вытянут вправо, медленно прокручивается сверху вниз -->
+        <aside class="lg:col-span-4 lg:sticky lg:top-24">
+          <div class="framed-panel rounded-2xl p-5 sm:p-6">
+            <div class="flex items-center justify-between gap-2 pb-3.5 mb-4 border-b border-sky-200/15">
+              <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse"></span>
+                <h2 class="text-xs sm:text-sm font-semibold uppercase tracking-widest text-sky-200">Новости фракции</h2>
+              </div>
+              <button type="button" onclick="switchPage('news')"
+                class="text-xs font-medium text-sky-300 hover:text-white underline cursor-pointer">
+                Все новости →
+              </button>
+            </div>
+
+            <div class="news-ticker-viewport" title="Наведите курсор, чтобы поставить прокрутку на паузу">
+              <div id="news-ticker-track" class="news-ticker-track"></div>
+            </div>
+
+            <p class="mt-4 pt-3 border-t border-sky-200/10 text-xs text-slate-400 leading-relaxed">
+              Объявления, изменения и новости фракции. Автоочистка происходит 1-го числа каждого месяца.
+            </p>
+          </div>
+        </aside>
       </div>
-
-      <!-- Секция руководства -->
-      <section id="manager-section" class="hidden mb-10 section-anim">
-        <div class="flex items-center gap-2 mb-4">
-          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-          <h2 class="text-xs font-semibold uppercase tracking-widest text-amber-300">Доступ руководства</h2>
-          <span id="manager-count" class="text-xs text-slate-400 ml-auto"></span>
-        </div>
-        <div id="manager-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-      </section>
-
-      <!-- Секция сотрудников -->
-      <section id="worker-section" class="section-anim">
-        <div class="flex items-center gap-2 mb-4">
-          <span class="w-2 h-2 rounded-full bg-sky-400"></span>
-          <h2 class="text-xs font-semibold uppercase tracking-widest text-sky-200">Ресурсы сотрудников</h2>
-          <span id="worker-count" class="text-xs text-slate-400 ml-auto"></span>
-        </div>
-        <div id="worker-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-      </section>
     </div>
 
     <!-- СТРАНИЦА 2: СПРАВОЧНИК МЕДИКАМЕНТОВ -->
@@ -818,7 +894,50 @@
       </div>
     </div>
 
-    <!-- СТРАНИЦА 4: ЛИЧНЫЙ КАБИНЕТ -->
+    <!-- СТРАНИЦА 4: НОВОСТИ ФРАКЦИИ -->
+    <div id="page-news" class="hidden space-y-5">
+      <!-- Форма публикации объявления — доступна только руководству -->
+      <form id="news-publish-form" onsubmit="handlePublishNews(event)"
+        class="hidden framed-panel rounded-2xl p-5 sm:p-6 border-amber-300/35">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-semibold text-amber-200">Новое объявление фракции</h2>
+            <p class="text-xs text-slate-300/75">Публикация сразу появится в бегущей ленте навигатора и в общем списке новостей</p>
+          </div>
+          <span class="text-[11px] px-2.5 py-1 rounded-lg bg-amber-400/15 border border-amber-300/30 text-amber-200">
+            Только руководство
+          </span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+          <input id="news-input" type="text" required maxlength="600"
+            placeholder="Введите новость, изменение или объявление для состава..."
+            class="framed-input flex-1 px-4 py-2.5 rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none transition-all duration-300" />
+          <button id="news-publish-btn" type="submit"
+            class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-all duration-300 cursor-pointer shrink-0">
+            Опубликовать
+          </button>
+        </div>
+        <p id="news-publish-msg" class="hidden mt-2.5 text-xs rounded-xl px-3.5 py-2"></p>
+      </form>
+
+      <!-- Полноценный список новостей для чтения -->
+      <div class="framed-panel rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-sky-200/15">
+          <div>
+            <h2 class="text-base font-semibold text-white">Новости и объявления ЦГБ г. Приволжск</h2>
+            <p id="news-access-hint" class="text-xs text-sky-200/70 mt-0.5">Просмотр актуальных новостей фракции</p>
+          </div>
+          <span class="text-xs text-sky-100/85 bg-[#061326]/90 border border-sky-200/20 px-3.5 py-1.5 rounded-xl">
+            Записей: <strong id="news-total-count" class="font-semibold text-white">0</strong>
+          </span>
+        </div>
+
+        <div id="news-full-list" class="space-y-3"></div>
+      </div>
+    </div>
+
+    <!-- СТРАНИЦА 5: ЛИЧНЫЙ КАБИНЕТ -->
     <div id="page-cabinet" class="hidden">
       <section id="cabinet-section" class="section-anim">
         <div class="flex items-center gap-2 mb-4">
@@ -1270,6 +1389,42 @@
       "say Я обещаю это торжественно, добровольно и чистосердечно."
     ];
 
+    const defaultNewsItems = [
+      {
+        id: "default-1",
+        content: "Сдача недельных отчётов — строго до понедельника 23:59 по МСК. Отписка о невыполнении заполняется в таблице отчётности.",
+        author_email: "Руководство ЦГБ-П",
+        created_at: new Date().toISOString()
+      },
+      {
+        id: "default-2",
+        content: "Интерны МУИ приступают к полноценной работе и повышению только после успешной сдачи Клятвы Гиппократа (п. 4.23 ПоМЗ).",
+        author_email: "Руководство ЦГБ-П",
+        created_at: new Date(Date.now() - 3600000).toISOString()
+      },
+      {
+        id: "default-3",
+        content: "Напоминаем про лимиты AFK: в Ординаторской до 5 минут, вне её — до 2 минут.",
+        author_email: "Руководство ЦГБ-П",
+        created_at: new Date(Date.now() - 7200000).toISOString()
+      }
+    ];
+
+    const NEWS_STORAGE_KEY = "cgb_privolzhsk_news_v1";
+    const NEWS_MONTH_KEY = "cgb_privolzhsk_news_month_v1";
+    let factionNewsList = [...defaultNewsItems];
+
+    function getCurrentMonthKeyMsk() {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Europe/Moscow',
+        year: 'numeric',
+        month: '2-digit'
+      }).formatToParts(new Date());
+      const y = parts.find((p) => p.type === 'year')?.value || '2026';
+      const m = parts.find((p) => p.type === 'month')?.value || '01';
+      return `${y}-${m}`;
+    }
+
     function stripParentheses(text) {
       return text
         .replace(/\([^)]*\)/g, " ")
@@ -1368,16 +1523,222 @@
         .replace(/"/g, "&quot;");
     }
 
+    function formatNewsDate(ts) {
+      if (!ts) return '';
+      const d = new Date(ts);
+      if (Number.isNaN(d.getTime())) return '';
+      return d.toLocaleString('ru-RU', {
+        timeZone: 'Europe/Moscow',
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      }) + ' МСК';
+    }
+
+    function loadLocalNews() {
+      const monthKey = getCurrentMonthKeyMsk();
+      try {
+        const savedMonth = localStorage.getItem(NEWS_MONTH_KEY);
+        if (savedMonth && savedMonth !== monthKey) {
+          localStorage.setItem(NEWS_MONTH_KEY, monthKey);
+          localStorage.setItem(NEWS_STORAGE_KEY, JSON.stringify([]));
+          return [];
+        }
+        if (!savedMonth) {
+          localStorage.setItem(NEWS_MONTH_KEY, monthKey);
+        }
+        const raw = localStorage.getItem(NEWS_STORAGE_KEY);
+        if (raw !== null) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (_) {}
+      return [...defaultNewsItems];
+    }
+
+    function saveLocalNews(list) {
+      try {
+        localStorage.setItem(NEWS_MONTH_KEY, getCurrentMonthKeyMsk());
+        localStorage.setItem(NEWS_STORAGE_KEY, JSON.stringify(list));
+      } catch (_) {}
+    }
+
+    function renderNewsViews() {
+      const track = document.getElementById('news-ticker-track');
+      const fullList = document.getElementById('news-full-list');
+      const countEl = document.getElementById('news-total-count');
+
+      if (countEl) {
+        countEl.textContent = String(factionNewsList.length);
+      }
+
+      if (track) {
+        const baseItems = factionNewsList.length > 0
+          ? factionNewsList
+          : [{ id: 'empty', content: 'В этом месяце новостей пока нет.', author_email: 'ЦГБ-П', created_at: '' }];
+
+        const renderMiniCard = (n) => `
+          <div onclick="switchPage('news')" class="news-mini-item cursor-pointer">
+            <p class="text-xs sm:text-sm text-sky-100 leading-relaxed">${escapeHtml(n.content)}</p>
+            <div class="mt-2.5 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+              <span class="truncate">${escapeHtml(n.author_email || 'Руководство')}</span>
+              <span class="shrink-0">${escapeHtml(formatNewsDate(n.created_at))}</span>
+            </div>
+          </div>
+        `;
+
+        // Дублируем список дважды для бесшовной прокрутки сверху вниз
+        const doubled = [...baseItems, ...baseItems];
+        track.innerHTML = doubled.map(renderMiniCard).join('');
+        const durationSec = Math.max(24, baseItems.length * 9);
+        track.style.setProperty('--news-dur', `${durationSec}s`);
+      }
+
+      if (fullList) {
+        if (factionNewsList.length === 0) {
+          fullList.innerHTML = `
+            <div class="rounded-xl bg-[#061326]/75 border border-sky-200/15 p-6 text-center">
+              <p class="text-sm font-medium text-white mb-1">Новостей пока нет</p>
+              <p class="text-xs text-sky-200/65">Руководство может опубликовать новое объявление выше</p>
+            </div>
+          `;
+        } else {
+          fullList.innerHTML = factionNewsList.map((n) => {
+            const canDelete = currentRole === 'manager' && n.id;
+            return `
+              <article class="rounded-2xl bg-[#061326]/80 border border-sky-200/20 p-4 sm:p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <span class="text-xs font-medium text-sky-200">${escapeHtml(n.author_email || 'Руководство ЦГБ-П')}</span>
+                  <div class="flex items-center gap-3">
+                    <span class="text-[11px] text-slate-400">${escapeHtml(formatNewsDate(n.created_at))}</span>
+                    ${canDelete ? `<button type="button" onclick="handleDeleteNews('${escapeHtml(n.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-200 transition cursor-pointer">Удалить</button>` : ''}
+                  </div>
+                </div>
+                <p class="text-xs sm:text-sm text-white leading-relaxed whitespace-pre-line">${escapeHtml(n.content)}</p>
+              </article>
+            `;
+          }).join('');
+        }
+      }
+    }
+
+    async function loadFactionNews() {
+      factionNewsList = loadLocalNews();
+      renderNewsViews();
+
+      try {
+        const { data, error } = await supabaseClient
+          .from('faction_news')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(50);
+
+        if (!error && Array.isArray(data)) {
+          const monthKey = getCurrentMonthKeyMsk();
+          const currentMonthRows = data.filter((row) => {
+            if (!row?.created_at) return true;
+            const d = new Date(row.created_at);
+            if (Number.isNaN(d.getTime())) return true;
+            const parts = new Intl.DateTimeFormat('en-CA', {
+              timeZone: 'Europe/Moscow',
+              year: 'numeric',
+              month: '2-digit'
+            }).formatToParts(d);
+            const y = parts.find((p) => p.type === 'year')?.value || '';
+            const m = parts.find((p) => p.type === 'month')?.value || '';
+            return `${y}-${m}` === monthKey;
+          });
+
+          if (currentMonthRows.length > 0 || data.length === 0) {
+            factionNewsList = currentMonthRows;
+            saveLocalNews(currentMonthRows);
+            renderNewsViews();
+          }
+        }
+      } catch (_) {}
+    }
+
+    async function handlePublishNews(e) {
+      e.preventDefault();
+      if (currentRole !== 'manager') return;
+
+      const input = document.getElementById('news-input');
+      const btn = document.getElementById('news-publish-btn');
+      const msgEl = document.getElementById('news-publish-msg');
+      const content = (input?.value || '').trim();
+      if (!content) return;
+
+      btn.disabled = true;
+      btn.textContent = "Публикуем...";
+      msgEl.classList.add('hidden');
+
+      const newItem = {
+        id: (window.crypto?.randomUUID ? window.crypto.randomUUID() : String(Date.now())),
+        content,
+        author_email: currentUserEmail || 'Руководство',
+        author_role: 'manager',
+        created_at: new Date().toISOString()
+      };
+
+      try {
+        const { data, error } = await supabaseClient
+          .from('faction_news')
+          .insert([{
+            content: newItem.content,
+            author_email: newItem.author_email,
+            author_role: 'manager'
+          }])
+          .select('*')
+          .maybeSingle();
+
+        if (!error && data) {
+          factionNewsList = [data, ...factionNewsList];
+        } else {
+          factionNewsList = [newItem, ...factionNewsList];
+        }
+
+        saveLocalNews(factionNewsList);
+        renderNewsViews();
+        input.value = '';
+        showInlineMessage(msgEl, "Объявление опубликовано.", false);
+      } catch (_) {
+        factionNewsList = [newItem, ...factionNewsList];
+        saveLocalNews(factionNewsList);
+        renderNewsViews();
+        input.value = '';
+        showInlineMessage(msgEl, "Объявление добавлено.", false);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Опубликовать";
+      }
+    }
+
+    async function handleDeleteNews(id) {
+      if (currentRole !== 'manager' || !id) return;
+      factionNewsList = factionNewsList.filter((item) => item.id !== id);
+      saveLocalNews(factionNewsList);
+      renderNewsViews();
+
+      try {
+        if (!String(id).startsWith('default-')) {
+          await supabaseClient.from('faction_news').delete().eq('id', id);
+        }
+        showToast("Новость удалена");
+      } catch (_) {}
+    }
+
     function switchPage(page) {
-      const validPage = ['navigator', 'meds', 'oath', 'cabinet'].includes(page) ? page : 'navigator';
+      const validPage = ['navigator', 'meds', 'oath', 'news', 'cabinet'].includes(page) ? page : 'navigator';
       currentPage = validPage;
 
       document.getElementById('page-navigator').classList.toggle('hidden', validPage !== 'navigator');
       document.getElementById('page-meds').classList.toggle('hidden', validPage !== 'meds');
       document.getElementById('page-oath').classList.toggle('hidden', validPage !== 'oath');
+      document.getElementById('page-news').classList.toggle('hidden', validPage !== 'news');
       document.getElementById('page-cabinet').classList.toggle('hidden', validPage !== 'cabinet');
 
-      ['navigator', 'meds', 'oath', 'cabinet'].forEach((key) => {
+      ['navigator', 'meds', 'oath', 'news', 'cabinet'].forEach((key) => {
         const tab = document.getElementById(`tab-${key}`);
         if (!tab) return;
         tab.className = key === validPage
@@ -1389,6 +1750,8 @@
         renderMedications();
       } else if (validPage === 'oath') {
         renderOathSayLines();
+      } else if (validPage === 'news') {
+        renderNewsViews();
       }
     }
 
@@ -1814,6 +2177,8 @@
       const emailLabel = document.getElementById('user-email-label');
       const mgrEditor = document.getElementById('manager-profile-editor');
       const cabinetHint = document.getElementById('cabinet-status-hint');
+      const newsForm = document.getElementById('news-publish-form');
+      const newsHint = document.getElementById('news-access-hint');
 
       emailLabel.textContent = currentUserEmail;
 
@@ -1825,6 +2190,8 @@
         welcomeSub.textContent = "Полный доступ к кадровым таблицам, расписанию новостей, чёрному списку МЗ и общим ресурсам";
         mgrEditor.classList.remove('hidden');
         cabinetHint.textContent = "Просмотр своего профиля + редактирование карточек";
+        newsForm?.classList.remove('hidden');
+        if (newsHint) newsHint.textContent = "Публикация, удаление и просмотр новостей фракции";
       } else {
         badge.className = "hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-sky-400/12 border border-sky-300/30 text-sky-200 transition-all duration-500";
         badgeDot.className = "w-1.5 h-1.5 rounded-full bg-sky-400";
@@ -1833,9 +2200,12 @@
         welcomeSub.textContent = "Быстрый доступ к таблицам отчётности, уставу и разделам форума";
         mgrEditor.classList.add('hidden');
         cabinetHint.textContent = "Только просмотр";
+        newsForm?.classList.add('hidden');
+        if (newsHint) newsHint.textContent = "Просмотр актуальных новостей фракции (публиковать и удалять может только руководство)";
       }
 
       renderCards();
+      renderNewsViews();
     }
 
     async function handleSession(session) {
@@ -1880,6 +2250,7 @@
       headerAuth.classList.add('flex');
       applyRoleUI(role, session.user.email);
 
+      await loadFactionNews();
       await loadOwnProfile(session.user.email);
       if (role === 'manager') {
         await loadAllProfilesForManager();
@@ -2251,6 +2622,8 @@
     initClock();
     renderMedications();
     renderOathSayLines();
+    factionNewsList = loadLocalNews();
+    renderNewsViews();
 
     supabaseClient.auth.getSession().then(({ data }) => handleSession(data.session));
     supabaseClient.auth.onAuthStateChange((_event, session) => {
