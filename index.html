@@ -8,7 +8,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <style>
     :root {
       --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
@@ -36,6 +36,94 @@
 
     .mono-tag {
       font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Живое компактное северное сияние в фоне */
+    .aurora-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+      opacity: 0.78;
+    }
+
+    .aurora-ribbon {
+      position: absolute;
+      width: 96%;
+      height: 145px;
+      left: 2%;
+      border-radius: 999px;
+      filter: blur(42px);
+      mix-blend-mode: screen;
+      will-change: transform, opacity;
+    }
+
+    .aurora-ribbon--primary {
+      top: 56px;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(16, 185, 129, 0.14) 22%,
+        rgba(45, 212, 191, 0.24) 48%,
+        rgba(56, 189, 248, 0.2) 74%,
+        transparent 100%
+      );
+      animation: auroraWaveA 11s ease-in-out infinite;
+    }
+
+    .aurora-ribbon--secondary {
+      top: 112px;
+      width: 84%;
+      left: 8%;
+      height: 110px;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(56, 189, 248, 0.14) 26%,
+        rgba(52, 211, 153, 0.22) 55%,
+        rgba(125, 211, 252, 0.16) 80%,
+        transparent 100%
+      );
+      animation: auroraWaveB 14s ease-in-out infinite;
+    }
+
+    @keyframes auroraWaveA {
+      0% {
+        transform: translate3d(-9%, -6px, 0) rotate(-1.5deg) scaleX(0.94) scaleY(0.88);
+        opacity: 0.55;
+      }
+      35% {
+        transform: translate3d(5%, 10px, 0) rotate(1.6deg) scaleX(1.06) scaleY(1.14);
+        opacity: 0.98;
+      }
+      70% {
+        transform: translate3d(10%, -4px, 0) rotate(-1deg) scaleX(0.98) scaleY(0.92);
+        opacity: 0.68;
+      }
+      100% {
+        transform: translate3d(-9%, -6px, 0) rotate(-1.5deg) scaleX(0.94) scaleY(0.88);
+        opacity: 0.55;
+      }
+    }
+
+    @keyframes auroraWaveB {
+      0% {
+        transform: translate3d(9%, 8px, 0) rotate(1.8deg) scaleX(1.04) scaleY(0.9);
+        opacity: 0.5;
+      }
+      45% {
+        transform: translate3d(-8%, -9px, 0) rotate(-1.7deg) scaleX(0.93) scaleY(1.16);
+        opacity: 0.92;
+      }
+      75% {
+        transform: translate3d(3%, 5px, 0) rotate(1.1deg) scaleX(1.02) scaleY(0.95);
+        opacity: 0.65;
+      }
+      100% {
+        transform: translate3d(9%, 8px, 0) rotate(1.8deg) scaleX(1.04) scaleY(0.9);
+        opacity: 0.5;
+      }
     }
 
     /* Холст созвездий */
@@ -74,10 +162,10 @@
       pointer-events: none;
       z-index: 1;
       background: radial-gradient(
-        340px circle at var(--mouse-x) var(--mouse-y),
-        rgba(125, 211, 252, 0.035),
+        220px circle at var(--mouse-x) var(--mouse-y),
+        rgba(125, 211, 252, 0.04),
         rgba(37, 99, 235, 0.012) 48%,
-        transparent 75%
+        transparent 76%
       );
     }
 
@@ -212,6 +300,122 @@
     .framed-input:focus {
       border-color: rgba(125, 211, 252, 0.72);
       box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
+    }
+
+    /* Кастомный современный выпадающий список */
+    .custom-select {
+      position: relative;
+      user-select: none;
+    }
+
+    .custom-select__trigger {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      color: #ffffff;
+      background: rgba(10, 26, 52, 0.94);
+      border: 1px solid rgba(186, 230, 253, 0.34);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.25s var(--ease-silk), background-color 0.25s var(--ease-silk), box-shadow 0.25s var(--ease-silk);
+    }
+
+    .custom-select__trigger:hover {
+      background: rgba(14, 35, 69, 0.96);
+      border-color: rgba(125, 211, 252, 0.55);
+    }
+
+    .custom-select.is-open .custom-select__trigger {
+      border-color: rgba(125, 211, 252, 0.78);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+    }
+
+    .custom-select__chevron {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      color: #7dd3fc;
+      transition: transform 0.28s var(--ease-silk);
+    }
+
+    .custom-select.is-open .custom-select__chevron {
+      transform: rotate(180deg);
+    }
+
+    .custom-select__menu {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 8px);
+      z-index: 35;
+      max-height: 270px;
+      overflow-y: auto;
+      padding: 6px;
+      border-radius: 14px;
+      background: linear-gradient(165deg, rgba(11, 29, 58, 0.98) 0%, rgba(6, 17, 36, 0.98) 100%);
+      border: 1px solid rgba(125, 211, 252, 0.36);
+      box-shadow: 0 20px 42px -12px rgba(2, 8, 20, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+      backdrop-filter: blur(16px);
+      opacity: 0;
+      transform: translateY(-6px) scale(0.985);
+      pointer-events: none;
+      transition: opacity 0.22s var(--ease-silk), transform 0.26s var(--ease-silk);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(125, 211, 252, 0.35) transparent;
+    }
+
+    .custom-select.is-open .custom-select__menu {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .custom-select__option {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      color: #e2e8f0;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 0.2s var(--ease-silk), color 0.2s var(--ease-silk);
+    }
+
+    .custom-select__option:hover {
+      background: rgba(56, 189, 248, 0.16);
+      color: #ffffff;
+    }
+
+    .custom-select__option.is-selected {
+      background: rgba(56, 189, 248, 0.22);
+      color: #f0f9ff;
+      font-weight: 500;
+    }
+
+    .custom-select__option-nick {
+      font-size: 12px;
+      color: #7dd3fc;
+      white-space: nowrap;
+    }
+
+    .custom-select__option--reset {
+      color: #94a3b8;
+      border-bottom: 1px solid rgba(147, 197, 253, 0.12);
+      border-radius: 10px 10px 6px 6px;
+      margin-bottom: 4px;
+      padding-bottom: 10px;
     }
 
     /* Вкладки страниц */
@@ -521,10 +725,99 @@
         transform: translate3d(var(--dx, 0px), var(--dy, -52px), 0) scale(0.15);
       }
     }
+
+/* ============ REDESIGN LAYER ============ */
+:root{--ink:#050b18}
+html,body{font-family:'Onest',system-ui,sans-serif;background:radial-gradient(60% 50% at 12% -8%,rgba(45,212,191,.15),transparent 60%),radial-gradient(55% 45% at 92% 0,rgba(99,102,241,.2),transparent 60%),radial-gradient(70% 55% at 50% 115%,rgba(14,165,233,.13),transparent 65%),var(--ink);background-attachment:fixed}
+body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.08;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+@keyframes floaty{50%{transform:translateY(-8px)}}
+@keyframes livepulse{50%{opacity:.35;transform:scale(.7)}}
+@keyframes pageIn{from{opacity:0;transform:translateY(14px)}}
+
+/* header */
+.site-header{position:sticky;top:0;z-index:30;padding:12px 14px 0}
+.site-header__bar{max-width:1540px;margin:0 auto;height:60px;padding:0 14px 0 12px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:20px;background:rgba(8,18,38,.62);backdrop-filter:blur(22px) saturate(1.4);box-shadow:0 0 0 1px rgba(186,230,253,.14),0 18px 40px -20px #000}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-mark{position:relative;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;font-size:18px;background:linear-gradient(135deg,#38bdf8,#6366f1);box-shadow:0 6px 20px -6px rgba(56,189,248,.8),inset 0 1px 0 rgba(255,255,255,.4)}
+.brand-name{display:block;font:600 14px/1.1 'Unbounded',sans-serif;color:#fff;letter-spacing:-.01em}
+.brand small{display:block;margin-top:4px;font-size:11px;color:rgba(186,230,253,.6)}
+@media(max-width:480px){.brand small{display:none}}
+
+/* glass surfaces with gradient hairline + cursor spotlight */
+.framed-panel,.nav-card,.nav-card-manager,.med-card{position:relative;border:0;border-radius:22px;background:linear-gradient(160deg,rgba(255,255,255,.065),rgba(255,255,255,.018));backdrop-filter:blur(14px);box-shadow:0 24px 50px -30px #000}
+.framed-panel::before,.nav-card::before,.nav-card-manager::before,.med-card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(160deg,rgba(186,230,253,.45),rgba(186,230,253,.06) 42%,rgba(94,234,212,.22));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.nav-card-manager::before{background:linear-gradient(160deg,rgba(251,191,36,.6),rgba(251,191,36,.08) 42%,rgba(244,114,182,.25))}
+.framed-panel::after,.nav-card::after,.nav-card-manager::after,.med-card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .45s;background:radial-gradient(300px circle at var(--mx,50%) var(--my,0),rgba(125,211,252,.14),transparent 62%)}
+.nav-card-manager::after{background:radial-gradient(300px circle at var(--mx,50%) var(--my,0),rgba(251,191,36,.13),transparent 62%)}
+.nav-card:hover::after,.nav-card-manager:hover::after,.med-card:hover::after,.framed-panel:hover::after{opacity:1}
+.nav-card:hover,.nav-card-manager:hover,.med-card:hover{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03));transform:translateY(-4px);box-shadow:0 30px 60px -28px rgba(14,165,233,.35)}
+.nav-card-manager:hover{box-shadow:0 30px 60px -28px rgba(251,191,36,.3)}
+.framed-panel:hover::after{opacity:.55}
+
+/* hero */
+.hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px;margin:6px 0 34px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:99px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#a5f3fc;background:rgba(94,234,212,.08);box-shadow:0 0 0 1px rgba(94,234,212,.25)}
+.live{width:6px;height:6px;border-radius:50%;background:#5eead4;box-shadow:0 0 10px #5eead4;animation:livepulse 2s infinite}
+.hero-title{margin:16px 0 10px;font:600 clamp(26px,4.2vw,46px)/1.1 'Unbounded',sans-serif;letter-spacing:-.03em;background:linear-gradient(120deg,#fff 20%,#bae6fd 55%,#5eead4);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-sub{max-width:640px;font-size:15px;line-height:1.6;color:rgba(203,224,245,.72)}
+.hero-stat{display:flex;align-items:center;gap:12px;padding:14px 20px;border-radius:18px;background:rgba(255,255,255,.04);box-shadow:0 0 0 1px rgba(186,230,253,.16)}
+.hero-stat b{font:600 34px/1 'Unbounded',sans-serif;color:#fff}
+.hero-stat span{font-size:12px;line-height:1.3;color:rgba(186,230,253,.65);max-width:84px}
+
+/* resource cards */
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px}
+.card-icon{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:linear-gradient(145deg,rgba(56,189,248,.24),rgba(99,102,241,.12));box-shadow:inset 0 0 0 1px rgba(186,230,253,.22),0 8px 22px -10px rgba(56,189,248,.7);transition:transform .5s var(--ease-silk)}
+.nav-card-manager .card-icon{background:linear-gradient(145deg,rgba(251,191,36,.28),rgba(244,114,182,.1));box-shadow:inset 0 0 0 1px rgba(251,191,36,.35),0 8px 22px -10px rgba(251,191,36,.7)}
+.nav-card:hover .card-icon,.nav-card-manager:hover .card-icon{transform:scale(1.1) rotate(-5deg)}
+.card-title{font-weight:600;font-size:16px;line-height:1.3;color:#fff;margin-bottom:6px;transition:color .4s}
+.card-desc{font-size:13px;line-height:1.55;color:rgba(203,224,245,.66);margin-bottom:16px}
+.chip{display:inline-flex;align-items:center;font-size:11px;font-weight:500;padding:3px 10px;border-radius:99px}
+.card-btn{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-size:13px;color:#cbd5e1;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);transition:all .45s var(--ease-silk)}
+.card-btn:hover{color:#fff;background:rgba(255,255,255,.14)}
+.nav-card:hover .card-arrow{background:#38bdf8;color:#04121f;transform:translate(2px,-2px)}
+.nav-card-manager:hover .card-arrow{background:#fbbf24;color:#1a1204;transform:translate(2px,-2px)}
+
+/* tabs, filters, inputs, buttons */
+nav[aria-label]{flex-wrap:nowrap!important;overflow-x:auto;padding:5px;gap:4px!important;width:fit-content;max-width:100%;border-radius:17px;background:rgba(255,255,255,.04);box-shadow:0 0 0 1px rgba(186,230,253,.12);scrollbar-width:none}
+.page-tab{white-space:nowrap;background:transparent!important;border:0!important;color:rgba(203,224,245,.7)!important;border-radius:12px!important;padding:9px 16px!important;box-shadow:none!important}
+.page-tab:hover{color:#fff!important;background:rgba(255,255,255,.07)!important}
+.page-tab.is-active{color:#04121f!important;background:linear-gradient(135deg,#7dd3fc,#5eead4)!important;box-shadow:0 8px 22px -8px rgba(56,189,248,.85)!important}
+.filter-btn{border-radius:99px!important;background:rgba(255,255,255,.04);border-color:rgba(186,230,253,.16)}
+.filter-btn.is-active{background:rgba(94,234,212,.14);border-color:rgba(94,234,212,.55);color:#ccfbf1;box-shadow:0 0 18px -6px rgba(94,234,212,.5)}
+.framed-input,.custom-select__trigger{background:rgba(255,255,255,.04);border:1px solid rgba(186,230,253,.18);border-radius:14px;box-shadow:none}
+.framed-input:focus{border-color:rgba(94,234,212,.7);box-shadow:0 0 0 4px rgba(94,234,212,.12)}
+form button.bg-sky-400:not(:disabled){background-image:linear-gradient(135deg,#7dd3fc,#5eead4);box-shadow:0 10px 26px -10px rgba(56,189,248,.85)}
+form button.bg-amber-400:not(:disabled){background-image:linear-gradient(135deg,#fde68a,#fbbf24);box-shadow:0 10px 26px -10px rgba(251,191,36,.7)}
+form button[type=submit]{transition:transform .3s var(--ease-silk),filter .3s}
+form button[type=submit]:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.08)}
+.framed-panel h2.text-base,.auth-hero h2{font-family:'Unbounded',sans-serif;font-weight:500;letter-spacing:-.02em}
+
+/* terminal-style say lines, news, greet */
+.say-line,.oath-say-row{background:rgba(2,8,20,.7);border:1px solid rgba(94,234,212,.18);border-radius:14px}
+.say-line p::before{content:"›";color:#5eead4;margin-right:8px}
+.oath-say-row:hover,.say-line:hover{border-color:rgba(94,234,212,.5)}
+.news-mini-item{border:0;border-left:2px solid #38bdf8;border-radius:6px 16px 16px 6px;background:rgba(255,255,255,.035)}
+.news-mini-item:hover{background:rgba(125,211,252,.08)}
+.greet-box{border-color:rgba(94,234,212,.3);background:linear-gradient(135deg,rgba(94,234,212,.09),rgba(99,102,241,.08))}
+.aurora-ribbon{filter:blur(56px)}
+
+/* auth */
+.auth-hero{text-align:center;margin-bottom:26px}
+.auth-emblem{width:76px;height:76px;margin:0 auto 20px;border-radius:24px;display:grid;place-items:center;font-size:34px;background:linear-gradient(135deg,#38bdf8,#6366f1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),0 20px 60px -12px rgba(56,189,248,.65);animation:floaty 6s ease-in-out infinite}
+.auth-hero h2{font-size:clamp(24px,5vw,32px);line-height:1.15;color:#fff}
+.auth-hero p{margin-top:10px;font-size:14px;color:rgba(203,224,245,.7)}
+
+#app-view>div:not(.hidden){animation:pageIn .6s var(--ease-silk)}
+@media(max-width:1023px){.news-ticker-viewport{height:380px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
   </style>
 </head>
 <body class="relative">
 
+  <div class="aurora-layer" aria-hidden="true">
+    <div class="aurora-ribbon aurora-ribbon--primary"></div>
+    <div class="aurora-ribbon aurora-ribbon--secondary"></div>
+  </div>
   <canvas id="constellation-canvas"></canvas>
   <div class="bg-particles" id="bg-particles"></div>
   <div class="frost-horizon"></div>
@@ -537,54 +830,30 @@
   </div>
 
   <!-- Шапка -->
-  <header class="sticky top-0 z-20 border-b border-sky-200/15 bg-[#071326]/88 backdrop-blur-xl">
-    <div class="max-w-[1540px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3.5">
-        <div class="relative w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white font-semibold shadow-md">
-          <span class="orbit-ring absolute inset-0 rounded-xl border border-dashed border-sky-200/40"></span>
-          ❄
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-semibold text-base text-white leading-tight">ЦГБ г. Приволжск</h1>
-            <span class="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] bg-sky-400/12 border border-sky-300/25 text-sky-200">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              Онлайн
-            </span>
-          </div>
-          <p class="text-xs text-sky-200/65">Навигатор по таблицам и порталам</p>
-        </div>
-      </div>
-
-      <div id="header-auth-controls" class="hidden items-center gap-2.5 sm:gap-3">
-        <!-- Живые часы МСК -->
-        <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#091b36]/95 border border-sky-200/20 text-xs text-sky-100/85">
-          <span class="text-sky-300">🕒</span>
-          <span id="msk-clock" class="font-medium tabular-nums">--:--:--</span>
-          <span class="text-[10px] text-slate-400">МСК</span>
-        </div>
-
-        <!-- Плашка текущей роли -->
-        <div id="role-badge"
-          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-sky-400/12 border border-sky-300/30 text-sky-200 transition-all duration-500">
-          <span id="role-badge-dot" class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
-          <span id="role-badge-text">Роль: Сотрудник</span>
-        </div>
-
-        <!-- Почта пользователя -->
-        <span id="user-email-label" class="hidden lg:inline text-xs text-slate-300/80 max-w-[190px] truncate"></span>
-
-        <!-- Кнопка выхода -->
-        <button type="button" onclick="signOut()"
-          class="px-3 py-1.5 rounded-xl text-xs font-medium bg-[#091b36]/95 hover:bg-[#112c54] border border-sky-200/25 text-slate-200 hover:text-white transition-all duration-300 cursor-pointer">
-          Выйти
-        </button>
-      </div>
+  <header class="site-header"><div class="site-header__bar">
+    <div class="brand">
+      <div class="brand-mark"><span class="orbit-ring absolute inset-0 rounded-xl border border-dashed border-white/40"></span>❄</div>
+      <div><b class="brand-name">ЦГБ Приволжск</b><small>Навигатор · Province RP #3</small></div>
     </div>
-  </header>
+    <div id="header-auth-controls" class="hidden items-center gap-2.5 sm:gap-3">
+      <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-sky-200/15 text-xs text-sky-100/85">
+        <span class="text-sky-300">🕒</span><span id="msk-clock" class="font-medium tabular-nums mono-tag">--:--:--</span><span class="text-[10px] text-slate-400">МСК</span>
+      </div>
+      <div id="role-badge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-sky-400/12 border border-sky-300/30 text-sky-200 transition-all duration-500">
+        <span id="role-badge-dot" class="w-1.5 h-1.5 rounded-full bg-sky-400"></span><span id="role-badge-text">Роль: Сотрудник</span>
+      </div>
+      <span id="user-email-label" class="hidden lg:inline text-xs text-slate-300/80 max-w-[190px] truncate"></span>
+      <button type="button" onclick="signOut()" class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-white/5 hover:bg-white/10 border border-sky-200/20 text-slate-200 hover:text-white transition-all duration-300 cursor-pointer">Выйти</button>
+    </div>
+  </div></header>
 
   <!-- Экран входа по почте и 6-значному коду -->
   <section id="auth-view" class="relative z-10 max-w-md mx-auto px-4 py-14 sm:py-20">
+    <div class="auth-hero">
+      <div class="auth-emblem">❄</div>
+      <h2>Навигатор ЦГБ Приволжск</h2>
+      <p>Все таблицы, правила и справочники фракции — в одном месте.</p>
+    </div>
     <div class="framed-panel rounded-2xl p-6 sm:p-7 backdrop-blur-md">
       <div class="flex items-center gap-3 mb-5">
         <div class="w-10 h-10 rounded-xl bg-sky-400/15 border border-sky-300/25 flex items-center justify-center text-sky-200 text-lg">
@@ -691,21 +960,15 @@
         </div>
       </div>
 
-      <!-- Инфо-баннер -->
-      <div class="framed-panel mb-7 rounded-2xl px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-sky-400/15 border border-sky-300/25 flex items-center justify-center text-sky-200 text-base shrink-0">
-            ✨
-          </div>
-          <div>
-            <p id="welcome-title" class="text-sm font-medium text-white">Рабочее пространство сотрудника</p>
-            <p id="welcome-sub" class="text-xs text-sky-200/70">Быстрый доступ к таблицам отчётности, уставу и разделам форума</p>
-          </div>
+      <!-- Hero -->
+      <section class="hero">
+        <div>
+          <span class="eyebrow"><i class="live"></i> Центральная городская больница</span>
+          <h2 id="welcome-title" class="hero-title">Рабочее пространство сотрудника</h2>
+          <p id="welcome-sub" class="hero-sub">Быстрый доступ к таблицам отчётности, уставу и разделам форума</p>
         </div>
-        <div class="text-xs text-sky-100/85 bg-[#061326]/90 border border-sky-200/20 px-3.5 py-1.5 rounded-xl">
-          Доступно разделов: <span id="total-visible-count" class="font-semibold text-white">14</span>
-        </div>
-      </div>
+        <div class="hero-stat"><b id="total-visible-count">14</b><span>разделов доступно вам</span></div>
+      </section>
 
       <!-- Основная сетка: карточки навигатора слева не ужимаются, блок новостей вытянут вправо -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -1033,11 +1296,18 @@
           <form id="manager-edit-form" onsubmit="handleManagerSaveProfile(event)" class="space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label for="mgr-select-employee" class="block text-xs font-medium text-sky-100/85 mb-1.5">Выберите сотрудника</label>
-                <select id="mgr-select-employee" onchange="handleSelectEmployeeForEdit()"
-                  class="framed-input w-full px-3.5 py-2.5 rounded-xl text-sm text-white focus:outline-none transition-all duration-300">
-                  <option value="">— Выберите из списка или введите почту —</option>
-                </select>
+                <label class="block text-xs font-medium text-sky-100/85 mb-1.5">Выберите сотрудника</label>
+                <div id="mgr-employee-custom-select" class="custom-select">
+                  <input type="hidden" id="mgr-select-employee" value="" />
+                  <button type="button" id="mgr-select-trigger" onclick="toggleEmployeeDropdown(event)"
+                    class="custom-select__trigger">
+                    <span id="mgr-select-label" class="truncate text-slate-300">— Выберите сотрудника или введите почту —</span>
+                    <svg class="custom-select__chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M6 8l4 4 4-4" />
+                    </svg>
+                  </button>
+                  <div id="mgr-select-menu" class="custom-select__menu" role="listbox"></div>
+                </div>
               </div>
 
               <div>
@@ -1765,7 +2035,7 @@
       if (!details || !btn) return;
       const isHidden = details.classList.contains('hidden');
       details.classList.toggle('hidden', !isHidden);
-      btn.textContent = isHidden ? 'Скрыть контент' : 'Показать пункты';
+      btn.textContent = isHidden ? 'Скрыть пункты' : 'Показать пункты';
     }
 
     function copyOathLine(index) {
@@ -1981,9 +2251,85 @@
       document.getElementById('mgr-sanctions').value = profile?.sanctions || 'Взысканий нет';
     }
 
+    function closeEmployeeDropdown() {
+      const wrap = document.getElementById('mgr-employee-custom-select');
+      if (wrap) wrap.classList.remove('is-open');
+    }
+
+    function toggleEmployeeDropdown(e) {
+      e.stopPropagation();
+      const wrap = document.getElementById('mgr-employee-custom-select');
+      if (!wrap) return;
+      wrap.classList.toggle('is-open');
+    }
+
+    function selectEmployeeOption(email) {
+      const hiddenInput = document.getElementById('mgr-select-employee');
+      if (hiddenInput) {
+        hiddenInput.value = email || '';
+      }
+      handleSelectEmployeeForEdit();
+      closeEmployeeDropdown();
+    }
+
+    function renderEmployeeDropdownOptions(selectedEmail = '') {
+      const menu = document.getElementById('mgr-select-menu');
+      const label = document.getElementById('mgr-select-label');
+      const hiddenInput = document.getElementById('mgr-select-employee');
+      if (!menu || !label) return;
+
+      const activeEmail = (selectedEmail || '').trim().toLowerCase();
+      if (hiddenInput) hiddenInput.value = activeEmail;
+
+      const resetHtml = `
+        <button type="button" onclick="selectEmployeeOption('')"
+          class="custom-select__option custom-select__option--reset ${!activeEmail ? 'is-selected' : ''}">
+          <span>— Сбросить выбор —</span>
+        </button>
+      `;
+
+      const itemsHtml = managerProfilesCache.map((p) => {
+        const isSelected = p.email === activeEmail;
+        const safeEmailJs = escapeHtml(p.email).replace(/'/g, "\\'");
+        return `
+          <button type="button" onclick="selectEmployeeOption('${safeEmailJs}')"
+            class="custom-select__option ${isSelected ? 'is-selected' : ''}">
+            <span class="truncate">${escapeHtml(p.email)}</span>
+            <span class="flex items-center gap-2 shrink-0">
+              ${p.nickname ? `<span class="custom-select__option-nick">${escapeHtml(p.nickname)}</span>` : ''}
+              ${isSelected ? '<span class="text-sky-300 text-xs">✓</span>' : ''}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      menu.innerHTML = resetHtml + itemsHtml;
+
+      const selectedProfile = managerProfilesCache.find((p) => p.email === activeEmail);
+      if (selectedProfile) {
+        label.className = "truncate text-white";
+        label.textContent = selectedProfile.nickname
+          ? `${selectedProfile.email} · ${selectedProfile.nickname}`
+          : selectedProfile.email;
+      } else {
+        label.className = "truncate text-slate-300";
+        label.textContent = "— Выберите сотрудника или введите почту —";
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('mgr-employee-custom-select');
+      if (wrap && !wrap.contains(e.target)) {
+        closeEmployeeDropdown();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeEmployeeDropdown();
+    });
+
     async function loadAllProfilesForManager() {
       if (currentRole !== 'manager') return;
-      const select = document.getElementById('mgr-select-employee');
 
       try {
         const { data: profiles } = await supabaseClient
@@ -2024,16 +2370,12 @@
 
         managerProfilesCache = Array.from(mapByEmail.values());
         const currentSelected = document.getElementById('mgr-email').value.trim().toLowerCase();
+        const validSelected = currentSelected && mapByEmail.has(currentSelected) ? currentSelected : '';
 
-        select.innerHTML = '<option value="">— Выберите сотрудника или введите почту —</option>' +
-          managerProfilesCache.map((p) => {
-            const labelNick = p.nickname ? ` (${p.nickname})` : '';
-            return `<option value="${escapeHtml(p.email)}">${escapeHtml(p.email)}${escapeHtml(labelNick)}</option>`;
-          }).join('');
+        renderEmployeeDropdownOptions(validSelected);
 
-        if (currentSelected && mapByEmail.has(currentSelected)) {
-          select.value = currentSelected;
-          fillManagerFormFromProfile(mapByEmail.get(currentSelected));
+        if (validSelected) {
+          fillManagerFormFromProfile(mapByEmail.get(validSelected));
         }
       } catch (err) {
         console.error('Ошибка загрузки списка сотрудников:', err?.message || err);
@@ -2041,7 +2383,8 @@
     }
 
     function handleSelectEmployeeForEdit() {
-      const selectedEmail = document.getElementById('mgr-select-employee').value.trim().toLowerCase();
+      const selectedEmail = (document.getElementById('mgr-select-employee')?.value || '').trim().toLowerCase();
+      renderEmployeeDropdownOptions(selectedEmail);
       if (!selectedEmail) return;
       const found = managerProfilesCache.find((p) => p.email === selectedEmail);
       if (found) {
@@ -2406,25 +2749,20 @@
       const copyBtnHTML = item.type !== 'sheets'
         ? `<button type="button" title="Скопировать ссылку"
              onclick="copyLink(event, '${item.url}', '${safeTitle}')"
-             class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 hover:text-white flex items-center justify-center transition-all duration-300 text-xs cursor-pointer">
+             class="card-btn cursor-pointer">
              ⧉
            </button>`
         : '';
 
       return `
-        <a href="${item.url}" target="_blank" rel="noopener noreferrer"
-           class="group block ${cardClass} card-enter rounded-2xl p-5">
-          <div class="flex items-center justify-between gap-2 mb-3.5">
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium ${badgeStyle}">
-              <span>${item.icon}</span> ${item.badge}
-            </span>
-            <div class="flex items-center gap-1.5">
-              ${copyBtnHTML}
-              <span class="w-7 h-7 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-slate-300 group-hover:text-white group-hover:bg-white/12 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-500 text-xs">↗</span>
-            </div>
+        <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="group block ${cardClass} card-enter p-5">
+          <div class="card-top">
+            <span class="card-icon">${item.icon}</span>
+            <div class="flex items-center gap-1.5">${copyBtnHTML}<span class="card-btn card-arrow">↗</span></div>
           </div>
-          <h3 class="font-semibold text-white mb-1.5 ${titleHover} transition-colors duration-500 leading-snug">${item.title}</h3>
-          <p class="text-xs text-slate-300/75 leading-relaxed">${item.desc}</p>
+          <h3 class="card-title ${titleHover}">${item.title}</h3>
+          <p class="card-desc">${item.desc}</p>
+          <span class="chip ${badgeStyle}">${item.badge}</span>
         </a>
       `;
     }
@@ -2477,7 +2815,7 @@
 
     function initParticles() {
       const box = document.getElementById('bg-particles');
-      const total = 165;
+      const total = 70;
       for (let i = 0; i < total; i++) {
         const dot = document.createElement('div');
         dot.className = 'dot';
@@ -2618,6 +2956,14 @@
     window.addEventListener('pointermove', (e) => {
       document.documentElement.style.setProperty('--mouse-x', `${e.clientX}px`);
       document.documentElement.style.setProperty('--mouse-y', `${e.clientY}px`);
+    }, { passive: true });
+
+    document.addEventListener('pointermove', (e) => {
+      const c = e.target.closest?.('.nav-card,.nav-card-manager,.med-card,.framed-panel');
+      if (!c) return;
+      const r = c.getBoundingClientRect();
+      c.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      c.style.setProperty('--my', (e.clientY - r.top) + 'px');
     }, { passive: true });
 
     initConstellations();
