@@ -1,0 +1,2069 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ЦГБ г. Приволжск — Навигатор</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
+      --mouse-x: 50%;
+      --mouse-y: 30%;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      background:
+        radial-gradient(circle at 50% -14%, rgba(29, 78, 216, 0.2) 0%, transparent 54%),
+        linear-gradient(180deg, #09182e 0%, #061122 56%, #040b17 100%);
+      color: #e6eef8;
+      min-height: 100vh;
+      overflow-x: hidden;
+      scrollbar-width: none;
+    }
+
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar {
+      display: none;
+    }
+
+    .mono-tag {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Холст созвездий */
+    #constellation-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.8;
+    }
+
+    /* Нижняя зимняя морозная дымка */
+    .frost-horizon {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: -40px;
+      height: 220px;
+      pointer-events: none;
+      z-index: 0;
+      background: radial-gradient(
+        ellipse 85% 75% at 50% 100%,
+        rgba(56, 189, 248, 0.065),
+        rgba(29, 78, 216, 0.04) 50%,
+        transparent 78%
+      );
+      filter: blur(26px);
+    }
+
+    /* Небольшое и мягкое свечение от курсора */
+    .cursor-aura {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      background: radial-gradient(
+        340px circle at var(--mouse-x) var(--mouse-y),
+        rgba(125, 211, 252, 0.035),
+        rgba(37, 99, 235, 0.012) 48%,
+        transparent 75%
+      );
+    }
+
+    /* Медленные снежинки и частицы */
+    .bg-particles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .dot {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(224, 242, 254, 0.9);
+      box-shadow: 0 0 8px rgba(125, 211, 252, 0.35);
+      animation: slowFloat var(--dur, 36s) linear infinite;
+      will-change: transform, opacity;
+    }
+
+    @keyframes slowFloat {
+      0% {
+        transform: translate3d(0, -18px, 0);
+        opacity: var(--op-min, 0.14);
+      }
+      30% {
+        transform: translate3d(var(--dx, 16px), 30vh, 0);
+        opacity: var(--op-max, 0.65);
+      }
+      65% {
+        transform: translate3d(calc(var(--dx, 16px) * -0.7), 65vh, 0);
+        opacity: var(--op-min, 0.18);
+      }
+      100% {
+        transform: translate3d(0, 108vh, 0);
+        opacity: var(--op-min, 0.14);
+      }
+    }
+
+    /* Падающие звёзды и кометы */
+    .shooting-star {
+      position: fixed;
+      width: 120px;
+      height: 1.5px;
+      background: linear-gradient(90deg, rgba(186, 230, 253, 0.9), transparent);
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0;
+      transform: rotate(-28deg);
+      animation: shootStar 2.6s var(--ease-silk) forwards;
+    }
+
+    .comet {
+      position: fixed;
+      width: 200px;
+      height: 3px;
+      background: linear-gradient(90deg, rgba(224, 242, 254, 0.95), rgba(56, 189, 248, 0.52) 45%, transparent);
+      border-radius: 999px;
+      box-shadow: 0 0 14px rgba(125, 211, 252, 0.5);
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0;
+      transform: rotate(-26deg);
+      animation: shootComet 3.8s var(--ease-silk) forwards;
+    }
+
+    .comet::before {
+      content: "";
+      position: absolute;
+      left: -2px;
+      top: -2.5px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 14px rgba(186, 230, 253, 0.95);
+    }
+
+    @keyframes shootStar {
+      0% {
+        opacity: 0;
+        transform: translate3d(0, 0, 0) rotate(-28deg) scaleX(0.4);
+      }
+      20% {
+        opacity: 0.85;
+      }
+      100% {
+        opacity: 0;
+        transform: translate3d(-440px, 240px, 0) rotate(-28deg) scaleX(1.1);
+      }
+    }
+
+    @keyframes shootComet {
+      0% {
+        opacity: 0;
+        transform: translate3d(0, 0, 0) rotate(-26deg) scaleX(0.45);
+      }
+      18% {
+        opacity: 0.95;
+      }
+      100% {
+        opacity: 0;
+        transform: translate3d(-560px, 285px, 0) rotate(-26deg) scaleX(1.2);
+      }
+    }
+
+    /* Орбитальное кольцо вокруг иконки */
+    .orbit-ring {
+      animation: spinSlow 24s linear infinite;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Чёткая окантовка панели и поиска */
+    .framed-panel {
+      background: linear-gradient(135deg, rgba(13, 33, 64, 0.92) 0%, rgba(9, 24, 48, 0.88) 100%);
+      border: 1px solid rgba(186, 230, 253, 0.34);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .framed-input {
+      background: rgba(10, 26, 52, 0.92);
+      border: 1px solid rgba(186, 230, 253, 0.34);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .framed-input:focus {
+      border-color: rgba(125, 211, 252, 0.72);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
+    }
+
+    /* Вкладки страниц */
+    .page-tab {
+      background: rgba(10, 27, 54, 0.9);
+      border: 1px solid rgba(147, 197, 253, 0.25);
+      color: #cbd5e1;
+      transition: all 0.35s var(--ease-silk);
+    }
+
+    .page-tab:hover {
+      background: rgba(17, 42, 82, 0.95);
+      border-color: rgba(125, 211, 252, 0.48);
+      color: #ffffff;
+    }
+
+    .page-tab.is-active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(125, 211, 252, 0.72);
+      color: #f0f9ff;
+      box-shadow: 0 0 18px -4px rgba(56, 189, 248, 0.35);
+    }
+
+    /* Кнопки фильтров с заметной окантовкой */
+    .filter-btn {
+      background: rgba(12, 31, 60, 0.92);
+      border: 1px solid rgba(147, 197, 253, 0.26);
+      color: #cbd5e1;
+      transition: all 0.35s var(--ease-silk);
+    }
+
+    .filter-btn:hover {
+      background: rgba(18, 45, 86, 0.96);
+      border-color: rgba(125, 211, 252, 0.5);
+      color: #ffffff;
+    }
+
+    .filter-btn.is-active {
+      background: rgba(56, 189, 248, 0.22);
+      border: 1px solid rgba(125, 211, 252, 0.7);
+      color: #f0f9ff;
+      box-shadow: 0 0 16px -4px rgba(56, 189, 248, 0.35);
+    }
+
+    /* Карточки с выразительной окантовкой */
+    .nav-card,
+    .nav-card-manager {
+      position: relative;
+      overflow: hidden;
+      transition:
+        transform 0.5s var(--ease-silk),
+        background-color 0.4s var(--ease-silk),
+        border-color 0.4s var(--ease-silk),
+        box-shadow 0.5s var(--ease-silk),
+        opacity 0.5s var(--ease-silk);
+    }
+
+    .nav-card {
+      background: linear-gradient(155deg, rgba(16, 39, 76, 0.88) 0%, rgba(11, 28, 56, 0.84) 100%);
+      border: 1px solid rgba(147, 197, 253, 0.24);
+    }
+
+    .nav-card:hover {
+      background: linear-gradient(155deg, rgba(21, 51, 98, 0.95) 0%, rgba(14, 35, 69, 0.9) 100%);
+      border-color: rgba(125, 211, 252, 0.52);
+      box-shadow: 0 18px 34px -14px rgba(14, 165, 233, 0.26);
+      transform: translateY(-3px);
+    }
+
+    .nav-card-manager {
+      background: linear-gradient(145deg, rgba(35, 42, 72, 0.9) 0%, rgba(12, 29, 58, 0.86) 100%);
+      border: 1px solid rgba(251, 191, 36, 0.36);
+    }
+
+    .nav-card-manager:hover {
+      border-color: rgba(251, 191, 36, 0.62);
+      box-shadow: 0 18px 34px -14px rgba(245, 158, 11, 0.24);
+      transform: translateY(-3px);
+    }
+
+    /* Карточка справочника медикаментов */
+    .med-card {
+      background: linear-gradient(155deg, rgba(15, 37, 72, 0.9) 0%, rgba(9, 24, 48, 0.88) 100%);
+      border: 1px solid rgba(147, 197, 253, 0.24);
+      transition: border-color 0.3s var(--ease-silk), background-color 0.3s var(--ease-silk);
+    }
+
+    .med-card:hover {
+      border-color: rgba(125, 211, 252, 0.48);
+      background: linear-gradient(155deg, rgba(19, 46, 89, 0.95) 0%, rgba(11, 28, 56, 0.92) 100%);
+    }
+
+    .say-line {
+      background: rgba(5, 15, 31, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .card-enter {
+      opacity: 0;
+      transform: translate3d(0, 12px, 0);
+    }
+
+    .card-enter-active {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .section-anim {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    /* Уведомление о копировании */
+    .toast-copy {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 40;
+      transform: translateY(14px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.35s var(--ease-silk), opacity 0.35s var(--ease-silk);
+    }
+
+    .toast-copy.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* Сообщение при входе: рассыпание на искорки и плавный сдвиг */
+    .greet-slot {
+      position: relative;
+      display: grid;
+      grid-template-rows: 1fr;
+      margin-bottom: 28px;
+      opacity: 1;
+      transition:
+        grid-template-rows 0.95s var(--ease-silk),
+        margin-bottom 0.95s var(--ease-silk),
+        opacity 0.75s var(--ease-silk);
+    }
+
+    .greet-slot.is-hidden {
+      display: none;
+    }
+
+    .greet-inner {
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .greet-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(13, 33, 64, 0.94) 0%, rgba(9, 24, 48, 0.9) 100%);
+      border: 1px solid rgba(186, 230, 253, 0.38);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 12px 28px -14px rgba(56, 189, 248, 0.28);
+      transition:
+        opacity 0.7s var(--ease-silk),
+        transform 0.85s var(--ease-silk);
+    }
+
+    .greet-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1 1 280px;
+    }
+
+    .greet-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #34d399;
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.65);
+      flex-shrink: 0;
+    }
+
+    .greet-text {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: #e0f2fe;
+    }
+
+    .greet-btn {
+      padding: 7px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #e0f2fe;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(125, 211, 252, 0.36);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.25s var(--ease-silk), border-color 0.25s var(--ease-silk), color 0.25s var(--ease-silk);
+    }
+
+    .greet-btn:hover {
+      background: rgba(56, 189, 248, 0.28);
+      border-color: rgba(125, 211, 252, 0.7);
+      color: #ffffff;
+    }
+
+    .greet-slot.is-shattering {
+      pointer-events: none;
+    }
+
+    .greet-slot.is-shattering .greet-box {
+      opacity: 0;
+      transform: translate3d(0, -12px, 0) scale(0.97);
+    }
+
+    .greet-slot.is-collapsing {
+      grid-template-rows: 0fr;
+      margin-bottom: 0;
+      opacity: 0;
+    }
+
+    .greet-particle {
+      position: absolute;
+      border-radius: 999px;
+      pointer-events: none;
+      background: radial-gradient(circle, #ffffff 0%, #bae6fd 50%, rgba(56, 189, 248, 0) 100%);
+      box-shadow: 0 0 14px rgba(186, 230, 253, 0.95), 0 0 26px rgba(56, 189, 248, 0.6);
+      animation: greetFly var(--dur, 1150ms) var(--ease-silk) forwards;
+    }
+
+    @keyframes greetFly {
+      0% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1.3);
+      }
+      60% {
+        opacity: 0.85;
+      }
+      100% {
+        opacity: 0;
+        transform: translate3d(var(--dx, 0px), var(--dy, -52px), 0) scale(0.15);
+      }
+    }
+  </style>
+</head>
+<body class="relative">
+
+  <canvas id="constellation-canvas"></canvas>
+  <div class="bg-particles" id="bg-particles"></div>
+  <div class="frost-horizon"></div>
+  <div class="cursor-aura"></div>
+
+  <!-- Тост копирования -->
+  <div id="copy-toast" class="toast-copy px-4 py-2.5 rounded-xl bg-[#0b203f]/95 border border-sky-300/35 text-xs text-sky-100 shadow-lg backdrop-blur-md flex items-center gap-2">
+    <span class="text-emerald-400">✓</span>
+    <span id="copy-toast-text">Скопировано</span>
+  </div>
+
+  <!-- Шапка -->
+  <header class="sticky top-0 z-20 border-b border-sky-200/15 bg-[#071326]/88 backdrop-blur-xl">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="relative w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-white font-semibold shadow-md">
+          <span class="orbit-ring absolute inset-0 rounded-xl border border-dashed border-sky-200/40"></span>
+          ❄
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-semibold text-base text-white leading-tight">ЦГБ г. Приволжск</h1>
+            <span class="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] bg-sky-400/12 border border-sky-300/25 text-sky-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              Онлайн
+            </span>
+          </div>
+          <p class="text-xs text-sky-200/65">Навигатор по таблицам и порталам</p>
+        </div>
+      </div>
+
+      <div id="header-auth-controls" class="hidden items-center gap-2.5 sm:gap-3">
+        <!-- Живые часы МСК -->
+        <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#091b36]/95 border border-sky-200/20 text-xs text-sky-100/85">
+          <span class="text-sky-300">🕒</span>
+          <span id="msk-clock" class="font-medium tabular-nums">--:--:--</span>
+          <span class="text-[10px] text-slate-400">МСК</span>
+        </div>
+
+        <!-- Плашка текущей роли -->
+        <div id="role-badge"
+          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-sky-400/12 border border-sky-300/30 text-sky-200 transition-all duration-500">
+          <span id="role-badge-dot" class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+          <span id="role-badge-text">Роль: Сотрудник</span>
+        </div>
+
+        <!-- Почта пользователя -->
+        <span id="user-email-label" class="hidden lg:inline text-xs text-slate-300/80 max-w-[190px] truncate"></span>
+
+        <!-- Кнопка выхода -->
+        <button type="button" onclick="signOut()"
+          class="px-3 py-1.5 rounded-xl text-xs font-medium bg-[#091b36]/95 hover:bg-[#112c54] border border-sky-200/25 text-slate-200 hover:text-white transition-all duration-300 cursor-pointer">
+          Выйти
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Экран входа по почте и 6-значному коду -->
+  <section id="auth-view" class="relative z-10 max-w-md mx-auto px-4 py-14 sm:py-20">
+    <div class="framed-panel rounded-2xl p-6 sm:p-7 backdrop-blur-md">
+      <div class="flex items-center gap-3 mb-5">
+        <div class="w-10 h-10 rounded-xl bg-sky-400/15 border border-sky-300/25 flex items-center justify-center text-sky-200 text-lg">
+          ✉️
+        </div>
+        <div>
+          <h2 class="text-base font-semibold text-white">Вход по коду из письма</h2>
+          <p class="text-xs text-sky-200/65">Сессия сохранится в браузере после входа</p>
+        </div>
+      </div>
+
+      <!-- Этап 1: ввод почты -->
+      <form id="email-step-form" onsubmit="handleSendOtp(event)" class="space-y-4">
+        <div>
+          <label for="otp-email" class="block text-xs font-medium text-sky-100/85 mb-1.5">Электронная почта</label>
+          <input id="otp-email" type="email" required autocomplete="email"
+            placeholder="name@gmail.com"
+            class="framed-input w-full px-3.5 py-2.5 rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none transition-all duration-300" />
+        </div>
+
+        <p id="auth-error" class="hidden text-xs text-rose-300 bg-rose-500/10 border border-rose-400/25 rounded-xl px-3 py-2"></p>
+        <p id="auth-info" class="hidden text-xs text-sky-200 bg-sky-400/10 border border-sky-300/25 rounded-xl px-3 py-2"></p>
+
+        <button id="send-otp-btn" type="submit"
+          class="w-full py-2.5 px-4 rounded-xl text-xs font-semibold bg-sky-400 hover:bg-sky-300 text-slate-950 transition-all duration-300 cursor-pointer">
+          Получить 6-значный код
+        </button>
+      </form>
+
+      <!-- Этап 2: ввод 6-значного кода -->
+      <form id="code-step-form" onsubmit="handleVerifyOtp(event)" class="hidden space-y-4">
+        <div class="text-xs text-sky-200/80 bg-[#061326]/80 border border-sky-200/15 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <span id="sent-to-label" class="truncate"></span>
+          <button type="button" onclick="resetOtpStep()" class="text-sky-300 hover:text-white underline shrink-0 cursor-pointer">
+            Изменить
+          </button>
+        </div>
+
+        <div>
+          <label for="otp-code" class="block text-xs font-medium text-sky-100/85 mb-1.5">6-значный код из письма</label>
+          <input id="otp-code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required
+            placeholder="123456"
+            class="framed-input w-full px-3.5 py-2.5 rounded-xl text-base tracking-[0.35em] text-center font-semibold text-white placeholder-slate-500 focus:outline-none transition-all duration-300" />
+        </div>
+
+        <p id="code-error" class="hidden text-xs text-rose-300 bg-rose-500/10 border border-rose-400/25 rounded-xl px-3 py-2"></p>
+
+        <button id="verify-otp-btn" type="submit"
+          class="w-full py-2.5 px-4 rounded-xl text-xs font-semibold bg-sky-400 hover:bg-sky-300 text-slate-950 transition-all duration-300 cursor-pointer">
+          Подтвердить и войти
+        </button>
+
+        <button id="resend-otp-btn" type="button" onclick="resendOtp()"
+          class="w-full py-2 px-3 rounded-xl text-xs font-medium bg-[#091b36]/90 hover:bg-[#112c54] border border-sky-200/20 text-sky-200 transition-all duration-300 cursor-pointer">
+          Отправить код повторно
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Контент навигатора после входа -->
+  <main id="app-view" class="hidden relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-8">
+
+    <!-- Переключение между отдельными страницами -->
+    <nav class="flex items-center gap-2.5 flex-wrap mb-6" aria-label="Разделы навигатора">
+      <button type="button" id="tab-navigator" onclick="switchPage('navigator')"
+        class="page-tab is-active px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+        Навигатор
+      </button>
+      <button type="button" id="tab-meds" onclick="switchPage('meds')"
+        class="page-tab px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+        Справочник медикаментов
+      </button>
+      <button type="button" id="tab-cabinet" onclick="switchPage('cabinet')"
+        class="page-tab px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+        Личный кабинет
+      </button>
+    </nav>
+
+    <!-- СТРАНИЦА 1: НАВИГАТОР -->
+    <div id="page-navigator">
+      <!-- Приветственное сообщение при входе -->
+      <div id="greet-slot" class="greet-slot">
+        <div class="greet-inner">
+          <div id="greet-box" class="greet-box">
+            <div class="greet-left">
+              <span class="greet-dot"></span>
+              <p class="greet-text">
+                С возвращением в навигатор ЦГБ г. Приволжск. Все нужные таблицы и разделы под рукой — хорошей смены и продуктивной работы.
+              </p>
+            </div>
+            <button type="button" class="greet-btn" onclick="handleGreetReply()">
+              Спасибо, хорошо
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Инфо-баннер -->
+      <div class="framed-panel mb-7 rounded-2xl px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-sky-400/15 border border-sky-300/25 flex items-center justify-center text-sky-200 text-base shrink-0">
+            ✨
+          </div>
+          <div>
+            <p id="welcome-title" class="text-sm font-medium text-white">Рабочее пространство сотрудника</p>
+            <p id="welcome-sub" class="text-xs text-sky-200/70">Быстрый доступ к таблицам отчётности, уставу и разделам форума</p>
+          </div>
+        </div>
+        <div class="text-xs text-sky-100/85 bg-[#061326]/90 border border-sky-200/20 px-3.5 py-1.5 rounded-xl">
+          Доступно разделов: <span id="total-visible-count" class="font-semibold text-white">9</span>
+        </div>
+      </div>
+
+      <!-- Поиск и фильтры -->
+      <div class="flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center mb-8">
+        <div class="relative flex-1 max-w-md">
+          <input
+            id="search-input"
+            type="text"
+            placeholder="Поиск по таблицам и разделам..."
+            oninput="renderCards()"
+            class="framed-input w-full pl-10 pr-4 py-2.5 rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none transition-all duration-500"
+          />
+          <svg class="w-4 h-4 text-sky-200/65 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/>
+          </svg>
+        </div>
+
+        <div class="flex gap-2 flex-wrap" id="category-filters">
+          <button type="button" onclick="setCategory('all')" data-cat="all"
+            class="cat-btn filter-btn is-active px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer">
+            Все ресурсы
+          </button>
+          <button type="button" onclick="setCategory('sheets')" data-cat="sheets"
+            class="cat-btn filter-btn px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer">
+            Google Таблицы
+          </button>
+          <button type="button" onclick="setCategory('forum')" data-cat="forum"
+            class="cat-btn filter-btn px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer">
+            Форум и правила
+          </button>
+        </div>
+      </div>
+
+      <!-- Секция руководства -->
+      <section id="manager-section" class="hidden mb-10 section-anim">
+        <div class="flex items-center gap-2 mb-4">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <h2 class="text-xs font-semibold uppercase tracking-widest text-amber-300">Доступ руководства</h2>
+          <span id="manager-count" class="text-xs text-slate-400 ml-auto"></span>
+        </div>
+        <div id="manager-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- Секция сотрудников -->
+      <section id="worker-section" class="section-anim">
+        <div class="flex items-center gap-2 mb-4">
+          <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+          <h2 class="text-xs font-semibold uppercase tracking-widest text-sky-200">Ресурсы сотрудников</h2>
+          <span id="worker-count" class="text-xs text-slate-400 ml-auto"></span>
+        </div>
+        <div id="worker-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </section>
+    </div>
+
+    <!-- СТРАНИЦА 2: СПРАВОЧНИК МЕДИКАМЕНТОВ -->
+    <div id="page-meds" class="hidden">
+      <div class="framed-panel rounded-2xl p-5 sm:p-6 mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-sky-200/15">
+          <div>
+            <h2 class="text-base font-semibold text-white">Справочник медикаментов</h2>
+            <p class="text-xs text-sky-200/70 mt-0.5">Быстрый поиск по симптомам, диагнозам и названиям препаратов</p>
+          </div>
+          <div class="text-xs text-sky-100/85 bg-[#061326]/90 border border-sky-200/20 px-3.5 py-1.5 rounded-xl self-start sm:self-auto">
+            Позиций: <span id="meds-found-count" class="font-semibold text-white">0</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+          <div class="relative flex-1">
+            <input
+              id="med-search-input"
+              type="text"
+              placeholder="Например: кластерных, мигрень, Верапамил, ожогах, давление..."
+              oninput="renderMedications()"
+              class="framed-input w-full pl-10 pr-4 py-2.5 rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none transition-all duration-300"
+            />
+            <svg class="w-4 h-4 text-sky-200/65 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/>
+            </svg>
+          </div>
+          <button type="button" onclick="resetMedSearch()"
+            class="px-4 py-2.5 rounded-xl text-xs font-medium bg-[#091b36]/95 hover:bg-[#112c54] border border-sky-200/25 text-sky-200 hover:text-white transition-all duration-300 cursor-pointer shrink-0">
+            Сбросить
+          </button>
+        </div>
+      </div>
+
+      <div id="meds-list" class="space-y-3.5"></div>
+    </div>
+
+    <!-- СТРАНИЦА 3: ЛИЧНЫЙ КАБИНЕТ -->
+    <div id="page-cabinet" class="hidden">
+      <section id="cabinet-section" class="section-anim">
+        <div class="flex items-center gap-2 mb-4">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <h2 class="text-xs font-semibold uppercase tracking-widest text-sky-200">Личный кабинет</h2>
+          <span id="cabinet-status-hint" class="text-xs text-slate-400 ml-auto">Только просмотр</span>
+        </div>
+
+        <!-- Первичный ввод никнейма при первом входе -->
+        <form id="nickname-setup-form" onsubmit="handleSaveInitialNickname(event)"
+          class="hidden framed-panel rounded-2xl p-5 mb-4 border-sky-300/45">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-semibold text-white">Укажите ваш никнейм</h3>
+              <p class="text-xs text-sky-200/70">Никнейм закрепится за почтой <span id="setup-email-text" class="text-sky-100 font-medium"></span></p>
+            </div>
+            <span class="text-[11px] px-2.5 py-1 rounded-lg bg-sky-400/15 border border-sky-300/25 text-sky-200 self-start sm:self-auto">
+              Первый вход
+            </span>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3">
+            <input id="initial-nickname-input" type="text" required minlength="2" maxlength="50"
+              placeholder="Например: Иван Петров или Ivan_Petrov"
+              class="framed-input flex-1 px-3.5 py-2.5 rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none transition-all duration-300" />
+            <button id="save-nickname-btn" type="submit"
+              class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-sky-400 hover:bg-sky-300 text-slate-950 transition-all duration-300 cursor-pointer shrink-0">
+              Сохранить никнейм
+            </button>
+          </div>
+          <p id="nickname-setup-msg" class="hidden mt-2.5 text-xs rounded-xl px-3 py-2"></p>
+        </form>
+
+        <!-- Карточка данных сотрудника -->
+        <div class="framed-panel rounded-2xl p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-sky-200/15">
+            <div>
+              <p class="text-xs text-sky-200/65">Привязанная почта</p>
+              <p id="profile-card-email" class="text-sm font-semibold text-white">—</p>
+            </div>
+            <span id="profile-updated-label" class="text-xs text-slate-400"></span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            <div class="rounded-xl bg-[#061326]/75 border border-sky-200/15 p-3.5">
+              <p class="text-[11px] uppercase tracking-wider text-sky-200/60 mb-1">Никнейм</p>
+              <p id="field-nickname" class="text-sm font-medium text-white">Не указан</p>
+            </div>
+
+            <div class="rounded-xl bg-[#061326]/75 border border-sky-200/15 p-3.5">
+              <p class="text-[11px] uppercase tracking-wider text-sky-200/60 mb-1">Отделение</p>
+              <p id="field-department" class="text-sm font-medium text-white">Не указано</p>
+            </div>
+
+            <div class="rounded-xl bg-[#061326]/75 border border-sky-200/15 p-3.5">
+              <p class="text-[11px] uppercase tracking-wider text-sky-200/60 mb-1">Должность</p>
+              <p id="field-position" class="text-sm font-medium text-white">Не указана</p>
+            </div>
+
+            <div class="rounded-xl bg-[#061326]/75 border border-sky-200/15 p-3.5">
+              <p class="text-[11px] uppercase tracking-wider text-sky-200/60 mb-1">Наличие звания</p>
+              <p id="field-degree" class="text-sm font-medium text-white">Отсутствует</p>
+            </div>
+
+            <div class="rounded-xl bg-[#061326]/75 border border-sky-200/15 p-3.5">
+              <p class="text-[11px] uppercase tracking-wider text-sky-200/60 mb-1">Дата трудоустройства</p>
+              <p id="field-hire-date" class="text-sm font-medium text-white">Не указана</p>
+            </div>
+
+            <div class="rounded-xl bg-[#061326]/75 border border-sky-200/15 p-3.5">
+              <p class="text-[11px] uppercase tracking-wider text-sky-200/60 mb-1">Состояние взысканий</p>
+              <p id="field-sanctions" class="text-sm font-medium text-white">Взысканий нет</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Панель редактирования карточек сотрудников для руководства -->
+        <div id="manager-profile-editor" class="hidden framed-panel rounded-2xl p-5 sm:p-6 mt-5 border-amber-300/35">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-amber-200/15">
+            <div>
+              <h3 class="text-sm font-semibold text-amber-200">Управление карточками сотрудников (Руководство)</h3>
+              <p class="text-xs text-slate-300/75">Изменения сохраняются напрямую в базу данных Supabase</p>
+            </div>
+            <button type="button" onclick="loadAllProfilesForManager()"
+              class="px-3 py-1.5 rounded-xl text-xs font-medium bg-[#091b36]/95 hover:bg-[#112c54] border border-sky-200/25 text-sky-200 transition-all duration-300 cursor-pointer">
+              Обновить список
+            </button>
+          </div>
+
+          <form id="manager-edit-form" onsubmit="handleManagerSaveProfile(event)" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label for="mgr-select-employee" class="block text-xs font-medium text-sky-100/85 mb-1.5">Выберите сотрудника</label>
+                <select id="mgr-select-employee" onchange="handleSelectEmployeeForEdit()"
+                  class="framed-input w-full px-3.5 py-2.5 rounded-xl text-sm text-white focus:outline-none transition-all duration-300">
+                  <option value="">— Выберите из списка или введите почту —</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="mgr-email" class="block text-xs font-medium text-sky-100/85 mb-1.5">Почта сотрудника (email)</label>
+                <input id="mgr-email" type="email" required
+                  placeholder="employee@gmail.com"
+                  class="framed-input w-full px-3.5 py-2.5 rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none transition-all duration-300" />
+              </div>
+
+              <div>
+                <label for="mgr-nickname" class="block text-xs font-medium text-sky-100/85 mb-1.5">Никнейм</label>
+                <input id="mgr-nickname" type="text" maxlength="50"
+                  placeholder="Никнейм сотрудника"
+                  class="framed-input w-full px-3.5 py-2.5 rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none transition-all duration-300" />
+              </div>
+
+              <div>
+                <label for="mgr-department" class="block text-xs font-medium text-sky-100/85 mb-1.5">Отделение</label>
+                <input id="mgr-department" type="text" maxlength="100"
+                  placeholder="Например: Терапия / Хирургия"
+                  class="framed-input w-full px-3.5 py-2.5 rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none transition-all duration-300" />
+              </div>
+
+              <div>
+                <label for="mgr-position" class="block text-xs font-medium text-sky-100/85 mb-1.5">Должность</label>
+                <input id="mgr-position" type="text" maxlength="100"
+                  placeholder="Например: Врач-терапевт / Заведующий"
+                  class="framed-input w-full px-3.5 py-2.5 rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none transition-all duration-300" />
+              </div>
+
+              <div>
+                <label for="mgr-degree" class="block text-xs font-medium text-sky-100/85 mb-1.5">Наличие звания</label>
+                <select id="mgr-degree"
+                  class="framed-input w-full px-3.5 py-2.5 rounded-xl text-sm text-white focus:outline-none transition-all duration-300">
+                  <option value="Отсутствует">Отсутствует</option>
+                  <option value="Кандидат медицинских наук">Кандидат медицинских наук</option>
+                  <option value="Доктор медицинских наук">Доктор медицинских наук</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="mgr-hire-date" class="block text-xs font-medium text-sky-100/85 mb-1.5">Дата трудоустройства</label>
+                <input id="mgr-hire-date" type="date"
+                  class="framed-input w-full px-3.5 py-2.5 rounded-xl text-sm text-white focus:outline-none transition-all duration-300" />
+              </div>
+
+              <div>
+                <label for="mgr-sanctions" class="block text-xs font-medium text-sky-100/85 mb-1.5">Состояние взысканий</label>
+                <input id="mgr-sanctions" type="text" maxlength="200"
+                  placeholder="Взысканий нет"
+                  class="framed-input w-full px-3.5 py-2.5 rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none transition-all duration-300" />
+              </div>
+            </div>
+
+            <p id="mgr-save-msg" class="hidden text-xs rounded-xl px-3.5 py-2.5"></p>
+
+            <div class="flex justify-end">
+              <button id="mgr-save-btn" type="submit"
+                class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-all duration-300 cursor-pointer">
+                Сохранить карточку
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <script id="raw-medications-source" type="text/plain">
+При кластерных головных болей - Верапамил, Метисергид, Пизотифен;
+
+При мигрени - Аспирин, Найзилат, Парацетамол, Нурофен лонг, Диклофенак, Номигрен, Мигренол, Сумамигрен, Суматриптан;
+
+При головной боли напряжения (ГБН) - Миг, Цитрамон, Анальгин, Спазмалгон, Солпадеин, Баралгин, Темпалгин, Пенталгин;
+
+При аллергии - Зиртек, Цетрин, Кларитин, Эриус, Зодак, Тавегил, Лоратадин, Лорагексал (таблетки) (После оказания экстренной помощи необходимо взять анализ);
+
+При бессоннице - Найтвелл, Мелаксен;
+
+При боли в горле - Гексорал, Стопангин, Тантум верде;
+
+Таблетки рассасывающиеся - Стрепсилс, Граммидин, Анти-ангин, Септолете-тотал, Лизобакт;
+
+При боли в глазах - Визин, Альбуцид;
+
+При боли в животе - Метоклопрамид, Дротаверин, Эспумизан;
+
+При болях в мышцах - Верал, Быструмгель, Вольтарен, Диклак; 
+
+При болях в печени - Карсил Форте, Гепабене, Урсофальк;
+
+При боли в половом мужском органе - Нитроксолин, Амоксиклав, Фурагин, Силденафил.
+
+Для потенции - Афала,  Виагра, Силденафил, Импаза.
+
+При болях в спине, ногах и суставах - мазь "Фастум-гель", Кетонал, Долгит, Капсикам, Финалгон;
+
+При болях в ушах - Отинум, Отипакс;
+
+При вздутие живота - Энтеролакс, Линекс, Фосфалюгель;
+
+Различные витамины - Унивит, Витрум, Витамикс (При выдаче не обязательно делать осмотр пациента);
+
+При гастрите - Омез, Гевискон, Де-Нол (Для лечения нужно подтвердить диагноз);
+
+При геморрое - Свечи Релиф, Натальсид;
+
+При головокружении - Вестибо, Бетасерк, Циннаризин, Танакан;
+
+При диабете - Виктоза, Диабетон, Астрозон, Инсулин;
+
+При диарее - Энтеросгель (гель, предлагать со стаканом воды), Смекта (растворять в воде), Полисорб (сухой порошок, растворять в воде), Фильтрум-сти (таблетки), Лоперамид (При сильном отравлении необходимо провести промывание желудка);
+
+При жаре и температуре - Парацетамол, Эффералган, Терафлю, Колдрекс, Антигриппин, Анвимакс (Всё растворяется в стакане теплой воды и для начала нужно измерить температуру);
+
+При заражении гельминтами (глисты) - Вермокс, Декарис (Для лечения нужно подтвердить диагноз);
+
+При зубной боли - Кеторол, Дексонал, Некст;
+
+При изжоге - Ренни, Маалокс, Альмагель (сироп), Гастал, Гастрацид, Мотилиум;
+
+При инсульте - Пентоксифиллин (внутривенно), Магнезия (внутривенно) (Для лечения нужно подтвердить диагноз);
+
+При инфаркте - Лидокаин, Эуфиллин, Гепарин, Дигоксин (Для лечения нужно подтвердить диагноз);
+
+При запоре - Гутталакс, Линекс Форте, Фитолкакс;
+
+При сухом кашле - Лазолван, Гербион, Стоптуссин, Омнитус;
+
+При влажном кашле с мокротой - Амброксол, Флюдитек, Геделикс, Пертуссин;
+
+Мази от ушибов и ссадин - Долобене, Лиотон, Тромблесс;
+
+При молочнице - Нистатин, Пимафуцин;
+
+При болях в мочевом пузыре - Цистон, Нолицин, Канефрон, Фитолизин;
+
+При насморке - Тизин, Африн, Снуп, Отривин;
+
+При ожогах - Бепантен, Солкосерил, Актовегин (Желательно закрыть ожог антибактериальной повязкой Космопор);
+
+При повышенном давлении - Андипал, Папазол;
+
+При болях в поджелудочной железе, при панкреатите - Панкреатин, Вобэнзим, Эрмиталь;
+
+При пониженном давлении - Норадреналин, Беллатаминал, Кордиамин;
+
+При болях в почках - Уролисан, Урохол (Необходимо сначала взять анализ);
+
+При аллергическом приступе - необходимо поставить укол Супрастина;
+
+При приступах астмы - Сальбутамол (аэрозоль), Преднизолон (внутривенно);
+
+При потере сознания - Нашатырный спирт (Нашатырем смачивают вату и подносят под нос пострадавшему);
+
+Противовирусные препараты - Ацикловир, Полиоксидоний, Амиксин, Циклоферон;
+
+При болях в сердце - Кардиомагнил, Нитроглицерин (1 таблетку во время приступа под язык) (После принятия таблетки необходимо провести ЭКГ);
+
+При стрессе - Тенотен, Афобазол, Ново-Пассит;
+
+При судорогах, нервном тике - препараты магния: Магнелис, Аспаркам;
+
+При тошноте - Церукал, Метоклопрамид, Драмина, Авиомарин;
+
+При язве - Сукральфат, Де-Нол, Вентрисол, Новобисмол, Флемоксин Солютаб (Для лечения нужно подтвердить диагноз)
+  </script>
+
+  <script>
+    const SUPABASE_URL = "https://ythnhecrkzdwnibhrliv.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_Gc382lkH4Wa9nGSuTt4BgQ_Ke1bz8pe";
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
+      }
+    });
+
+    // Резервный список ролей (при наличии таблицы user_roles в Supabase приоритет у неё)
+    const fallbackRoles = {
+      "alex69017879@gmail.com": "manager",
+      "sashanizhnik7@gmail.com": "manager",
+      "alma3kpyt@gmail.com": "manager",
+      "lancesharp124@gmail.com": "manager",
+      "antonpolicertylice@gmail.com": "manager",
+      "kopasha290713@gmail.com": "manager",
+      "stalkerak74ms1@gmail.com": "worker",
+      "solopov0002@gmail.com": "worker",
+      "ak9747032450@gmail.com": "worker",
+      "e40456562@gmail.com": "worker",
+      "yushikage777@gmail.com": "worker",
+      "artyusenkoaruna@gmail.com": "worker",
+      "avensis200846@gmail.com": "worker"
+    };
+
+    const managerResources = [
+      {
+        title: "Главная таблица фракции",
+        desc: "Основной реестр состава, должностей, выговоров и кадрового учёта ЦГБ.",
+        type: "sheets",
+        badge: "Google Таблица",
+        icon: "👑",
+        url: "https://docs.google.com/spreadsheets/d/12_I6tihC32dcsfKbTsegdDAGg3QC1HGz3oX_IiEF4Ss/edit?usp=sharing"
+      },
+      {
+        title: "Общий черный список для Министерства",
+        desc: "Единый реестр лиц с ограничением на работу в структурах Министерства Здравоохранения.",
+        type: "sheets",
+        badge: "Google Таблица",
+        icon: "🛡️",
+        url: "https://docs.google.com/spreadsheets/d/11e3l7BUs9e297ygj86aUbEHQojnlDbauBSln-qDTIVc/edit?usp=sharing"
+      },
+      {
+        title: "Расписание новостей",
+        desc: "Почасовая сетка дат с отметками собеседований и мероприятий фракций.",
+        type: "forum",
+        badge: "Расписание",
+        icon: "🗓️",
+        url: "https://journal.gtaprovince.ru/gov?s=3"
+      }
+    ];
+
+    const workerResources = [
+      {
+        title: "Рабочий стол сотрудника",
+        desc: "Основная рабочая таблица для повседневных задач и информации.",
+        type: "sheets",
+        badge: "Google Таблица",
+        icon: "📋",
+        url: "https://docs.google.com/spreadsheets/d/1b1kJ0Q6XNPy2WDN3XsX4vdoN1J95wv26U2WgGa4--Gg/edit?usp=sharing"
+      },
+      {
+        title: "Таблица отчетности",
+        desc: "Внесение и проверка отчётов о проделанной работе сотрудников.",
+        type: "sheets",
+        badge: "Google Таблица",
+        icon: "📊",
+        url: "https://docs.google.com/spreadsheets/d/1hH-eanJ328q7ibtQafhD7LUBXcWYEX8ubEw59Vy_tzA/edit?usp=sharing"
+      },
+      {
+        title: "Руководство организации",
+        desc: "Актуальный состав руководства ЦГБ г. Приволжск и контактная информация.",
+        type: "forum",
+        badge: "Форум",
+        icon: "👔",
+        url: "https://forum.gtaprovince.ru/topic/1123149-cgb-g-privolzhsk-rukovodstvo-organizacii/"
+      },
+      {
+        title: "Информационный портал",
+        desc: "База знаний, памятки и актуальная информация для сотрудников ЦГБ г. Приволжск.",
+        type: "forum",
+        badge: "Форум",
+        icon: "🧭",
+        url: "https://forum.gtaprovince.ru/topic/1123809-cgb-g-privolzhsk-informacionnyy-portal-dlya-sotrudnikov/"
+      },
+      {
+        title: "Сборник RP - ситуаций",
+        desc: "Общий сборник отыгровок и сценариев Министерства Здравоохранения.",
+        type: "forum",
+        badge: "Форум",
+        icon: "🩺",
+        url: "https://forum.gtaprovince.ru/topic/1110363-mz-obschiy-sbornik-rp-situaciy-ministerstva-zdravoohraneniya/"
+      },
+      {
+        title: "Положение о Министерстве Здравоохранения",
+        desc: "Официальный регламент, уставные нормы и структура Министерства.",
+        type: "forum",
+        badge: "Форум",
+        icon: "📜",
+        url: "https://forum.gtaprovince.ru/topic/1110632-mz-polozhenie-o-ministerstve-zdravoohraneniya/"
+      },
+      {
+        title: "Портал организации",
+        desc: "Основной раздел ЦГБ г. Приволжск на форуме с темами и заявлениями.",
+        type: "forum",
+        badge: "Форум",
+        icon: "🏥",
+        url: "https://forum.gtaprovince.ru/forum/128-cgb-g-privolzhck/"
+      },
+      {
+        title: "Внутренние правила сервера",
+        desc: "Внутренние правила и регламент поведения на сервере Province RP #3.",
+        type: "forum",
+        badge: "Форум",
+        icon: "📘",
+        url: "https://forum.gtaprovince.ru/topic/553983-province-rp-3-vnutrennie-pravila-servera/"
+      },
+      {
+        title: "Общие правила для государственных структур",
+        desc: "Свод общих правил и требований для всех государственных организаций.",
+        type: "forum",
+        badge: "Форум",
+        icon: "⚖️",
+        url: "https://forum.gtaprovince.ru/topic/741175-province-rp-3-obschie-pravila-gosudarstvennyh-organizaciy/"
+      }
+    ];
+
+    function stripParentheses(text) {
+      return text
+        .replace(/\([^)]*\)/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function cleanMedName(rawMed) {
+      return stripParentheses(rawMed)
+        .replace(/^мазь\s+/i, "")
+        .replace(/^свечи\s+/i, "")
+        .replace(/^препараты\s+магния:\s*/i, "")
+        .replace(/["«»]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function buildSayPhrase(conditionText, medsText) {
+      const condClean = stripParentheses(conditionText).replace(/[.;]+$/g, "").trim();
+
+      const medParts = medsText
+        .replace(/[.;]+$/g, "")
+        .split(",")
+        .map((s) => cleanMedName(s))
+        .filter(Boolean);
+
+      const firstMed = medParts[0] || stripParentheses(medsText).replace(/[.;]+$/g, "").trim();
+
+      if (/поставить укол/i.test(medsText) || /укол\s+/i.test(medsText)) {
+        const shotName = stripParentheses(medsText).replace(/[.;]+$/g, "").replace(/^необходимо\s+/i, "").trim();
+        const shotLower = shotName.charAt(0).toLowerCase() + shotName.slice(1);
+        return `say ${condClean} я сделаю вам ${shotLower}. Его стоимость 500 рублей, вы согласны?`;
+      }
+
+      if (/нашатырн/i.test(medsText)) {
+        return `say ${condClean} я приведу вас в чувство с помощью нашатырного спирта. Его стоимость 500 рублей, вы согласны?`;
+      }
+
+      return `say ${condClean} я выпишу вам ${firstMed}. Его стоимость 500 рублей, вы согласны?`;
+    }
+
+    function parseMedications() {
+      const raw = document.getElementById("raw-medications-source")?.textContent || "";
+      const lines = raw
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      return lines.map((line) => {
+        const dashIndex = line.indexOf(" - ");
+        let condition = line;
+        let meds = "";
+
+        if (dashIndex !== -1) {
+          condition = line.slice(0, dashIndex).trim();
+          meds = line.slice(dashIndex + 3).trim();
+        }
+
+        const displayLine = line.endsWith(";") || line.endsWith(".") ? line : `${line};`;
+        const sayLine = buildSayPhrase(condition, meds);
+
+        return {
+          condition,
+          meds,
+          displayLine,
+          sayLine,
+          searchText: `${condition} ${meds} ${sayLine}`.toLowerCase()
+        };
+      });
+    }
+
+    const medicationsList = parseMedications();
+
+    let currentPage = 'navigator';
+    let currentRole = 'worker';
+    let currentUserEmail = '';
+    let currentOwnProfile = null;
+    let managerProfilesCache = [];
+    let currentCategory = 'all';
+    let pendingEmail = '';
+    let toastTimer = null;
+
+    function showToast(message) {
+      const toast = document.getElementById('copy-toast');
+      document.getElementById('copy-toast-text').textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function switchPage(page) {
+      const validPage = ['navigator', 'meds', 'cabinet'].includes(page) ? page : 'navigator';
+      currentPage = validPage;
+
+      document.getElementById('page-navigator').classList.toggle('hidden', validPage !== 'navigator');
+      document.getElementById('page-meds').classList.toggle('hidden', validPage !== 'meds');
+      document.getElementById('page-cabinet').classList.toggle('hidden', validPage !== 'cabinet');
+
+      ['navigator', 'meds', 'cabinet'].forEach((key) => {
+        const tab = document.getElementById(`tab-${key}`);
+        if (!tab) return;
+        tab.className = key === validPage
+          ? "page-tab is-active px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+          : "page-tab px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer";
+      });
+
+      if (validPage === 'meds') {
+        renderMedications();
+      }
+    }
+
+    function copyMedBlock(displayLine, sayLine, condition) {
+      const fullText = `${displayLine}\n${sayLine}`;
+      navigator.clipboard?.writeText(fullText).catch(() => {});
+      showToast(`Скопировано: ${condition}`);
+    }
+
+    function copySayOnly(sayLine, condition) {
+      navigator.clipboard?.writeText(sayLine).catch(() => {});
+      showToast(`Скопирована фраза say: ${condition}`);
+    }
+
+    function resetMedSearch() {
+      document.getElementById('med-search-input').value = '';
+      renderMedications();
+    }
+
+    function renderMedications() {
+      const listEl = document.getElementById('meds-list');
+      const countEl = document.getElementById('meds-found-count');
+      const query = (document.getElementById('med-search-input')?.value || '').trim().toLowerCase();
+
+      const filtered = medicationsList.filter((item) => !query || item.searchText.includes(query));
+      countEl.textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="framed-panel rounded-2xl p-8 text-center">
+            <p class="text-sm font-medium text-white mb-1">Ничего не найдено</p>
+            <p class="text-xs text-sky-200/65">Попробуйте другой симптом, диагноз или название препарата</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map((item) => {
+        const safeCondition = item.condition.replace(/'/g, "\\'");
+        const safeDisplay = item.displayLine.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        const safeSay = item.sayLine.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+
+        return `
+          <article class="med-card rounded-2xl p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <span class="text-xs font-semibold text-sky-200">${escapeHtml(item.condition)}</span>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="copySayOnly('${safeSay}', '${safeCondition}')"
+                  class="mono-tag text-[11px] px-2.5 py-1 rounded-lg bg-sky-400/12 hover:bg-sky-400/22 border border-sky-300/25 text-sky-200 hover:text-white transition cursor-pointer">
+                  Копировать say
+                </button>
+                <button type="button" onclick="copyMedBlock('${safeDisplay}', '${safeSay}', '${safeCondition}')"
+                  class="mono-tag text-[11px] px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-200 hover:text-white transition cursor-pointer">
+                  Копировать обе строки
+                </button>
+              </div>
+            </div>
+            <p class="text-xs sm:text-sm text-white font-medium leading-relaxed mb-2.5">${escapeHtml(item.displayLine)}</p>
+            <div class="say-line rounded-xl px-3.5 py-2.5">
+              <p class="mono-tag text-xs text-sky-100 leading-relaxed select-all">${escapeHtml(item.sayLine)}</p>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function formatDateRu(isoDate) {
+      if (!isoDate) return 'Не указана';
+      const parts = String(isoDate).split('-');
+      if (parts.length !== 3) return String(isoDate);
+      return `${parts[2]}.${parts[1]}.${parts[0]}`;
+    }
+
+    function formatTimestampRu(ts) {
+      if (!ts) return '';
+      const d = new Date(ts);
+      if (Number.isNaN(d.getTime())) return '';
+      return `Обновлено: ${d.toLocaleDateString('ru-RU')} ${d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`;
+    }
+
+    function showInlineMessage(el, text, isError = false) {
+      if (!el) return;
+      el.textContent = text;
+      el.className = isError
+        ? "mt-2.5 text-xs text-rose-300 bg-rose-500/10 border border-rose-400/25 rounded-xl px-3.5 py-2.5"
+        : "mt-2.5 text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-400/25 rounded-xl px-3.5 py-2.5";
+      el.classList.remove('hidden');
+    }
+
+    function renderOwnProfileUI(profile) {
+      currentOwnProfile = profile || null;
+      document.getElementById('profile-card-email').textContent = currentUserEmail || '—';
+
+      const nick = (profile?.nickname || '').trim();
+      const setupForm = document.getElementById('nickname-setup-form');
+      document.getElementById('setup-email-text').textContent = currentUserEmail;
+
+      if (!nick) {
+        setupForm.classList.remove('hidden');
+      } else {
+        setupForm.classList.add('hidden');
+      }
+
+      document.getElementById('field-nickname').textContent = nick || 'Не указан';
+      document.getElementById('field-department').textContent = (profile?.department || '').trim() || 'Не указано';
+      document.getElementById('field-position').textContent = (profile?.position || '').trim() || 'Не указана';
+      document.getElementById('field-degree').textContent = (profile?.academic_degree || '').trim() || 'Отсутствует';
+      document.getElementById('field-hire-date').textContent = formatDateRu(profile?.hire_date);
+      document.getElementById('field-sanctions').textContent = (profile?.sanctions || '').trim() || 'Взысканий нет';
+      document.getElementById('profile-updated-label').textContent = formatTimestampRu(profile?.updated_at);
+    }
+
+    async function loadOwnProfile(email) {
+      const normalized = (email || '').trim().toLowerCase();
+      if (!normalized) return;
+
+      try {
+        const { data, error } = await supabaseClient
+          .from('employee_profiles')
+          .select('*')
+          .ilike('email', normalized)
+          .maybeSingle();
+
+        if (error) {
+          console.error('Ошибка загрузки профиля:', error.message);
+          renderOwnProfileUI(null);
+          return;
+        }
+        renderOwnProfileUI(data);
+      } catch (_) {
+        renderOwnProfileUI(null);
+      }
+    }
+
+    async function handleSaveInitialNickname(e) {
+      e.preventDefault();
+      const input = document.getElementById('initial-nickname-input');
+      const btn = document.getElementById('save-nickname-btn');
+      const msgEl = document.getElementById('nickname-setup-msg');
+      const nickname = input.value.trim();
+
+      if (!nickname || !currentUserEmail) return;
+
+      btn.disabled = true;
+      btn.textContent = "Сохраняем...";
+      msgEl.classList.add('hidden');
+
+      try {
+        const payload = {
+          email: currentUserEmail,
+          nickname,
+          department: currentOwnProfile?.department || '',
+          position: currentOwnProfile?.position || '',
+          academic_degree: currentOwnProfile?.academic_degree || 'Отсутствует',
+          hire_date: currentOwnProfile?.hire_date || null,
+          sanctions: currentOwnProfile?.sanctions || 'Взысканий нет',
+          updated_at: new Date().toISOString()
+        };
+
+        const { error } = await supabaseClient
+          .from('employee_profiles')
+          .upsert(payload, { onConflict: 'email' });
+
+        if (error) throw error;
+
+        await loadOwnProfile(currentUserEmail);
+        if (currentRole === 'manager') {
+          await loadAllProfilesForManager();
+        }
+        showInlineMessage(msgEl, "Никнейм успешно привязан к вашей почте.", false);
+      } catch (err) {
+        showInlineMessage(msgEl, err?.message || "Не удалось сохранить никнейм.", true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Сохранить никнейм";
+      }
+    }
+
+    function fillManagerFormFromProfile(profile) {
+      document.getElementById('mgr-email').value = profile?.email || '';
+      document.getElementById('mgr-nickname').value = profile?.nickname || '';
+      document.getElementById('mgr-department').value = profile?.department || '';
+      document.getElementById('mgr-position').value = profile?.position || '';
+      document.getElementById('mgr-degree').value = profile?.academic_degree || 'Отсутствует';
+      document.getElementById('mgr-hire-date').value = profile?.hire_date || '';
+      document.getElementById('mgr-sanctions').value = profile?.sanctions || 'Взысканий нет';
+    }
+
+    async function loadAllProfilesForManager() {
+      if (currentRole !== 'manager') return;
+      const select = document.getElementById('mgr-select-employee');
+
+      try {
+        const { data: profiles } = await supabaseClient
+          .from('employee_profiles')
+          .select('*')
+          .order('email', { ascending: true });
+
+        const { data: rolesRows } = await supabaseClient
+          .from('user_roles')
+          .select('email, role')
+          .order('email', { ascending: true });
+
+        const mapByEmail = new Map();
+
+        if (Array.isArray(rolesRows)) {
+          rolesRows.forEach((r) => {
+            const em = (r.email || '').trim().toLowerCase();
+            if (!em) return;
+            mapByEmail.set(em, {
+              email: em,
+              nickname: '',
+              department: '',
+              position: '',
+              academic_degree: 'Отсутствует',
+              hire_date: '',
+              sanctions: 'Взысканий нет'
+            });
+          });
+        }
+
+        if (Array.isArray(profiles)) {
+          profiles.forEach((p) => {
+            const em = (p.email || '').trim().toLowerCase();
+            if (!em) return;
+            mapByEmail.set(em, { ...mapByEmail.get(em), ...p, email: em });
+          });
+        }
+
+        managerProfilesCache = Array.from(mapByEmail.values());
+        const currentSelected = document.getElementById('mgr-email').value.trim().toLowerCase();
+
+        select.innerHTML = '<option value="">— Выберите сотрудника или введите почту —</option>' +
+          managerProfilesCache.map((p) => {
+            const labelNick = p.nickname ? ` (${p.nickname})` : '';
+            return `<option value="${escapeHtml(p.email)}">${escapeHtml(p.email)}${escapeHtml(labelNick)}</option>`;
+          }).join('');
+
+        if (currentSelected && mapByEmail.has(currentSelected)) {
+          select.value = currentSelected;
+          fillManagerFormFromProfile(mapByEmail.get(currentSelected));
+        }
+      } catch (err) {
+        console.error('Ошибка загрузки списка сотрудников:', err?.message || err);
+      }
+    }
+
+    function handleSelectEmployeeForEdit() {
+      const selectedEmail = document.getElementById('mgr-select-employee').value.trim().toLowerCase();
+      if (!selectedEmail) return;
+      const found = managerProfilesCache.find((p) => p.email === selectedEmail);
+      if (found) {
+        fillManagerFormFromProfile(found);
+      } else {
+        document.getElementById('mgr-email').value = selectedEmail;
+      }
+    }
+
+    async function handleManagerSaveProfile(e) {
+      e.preventDefault();
+      if (currentRole !== 'manager') return;
+
+      const email = document.getElementById('mgr-email').value.trim().toLowerCase();
+      const nickname = document.getElementById('mgr-nickname').value.trim();
+      const department = document.getElementById('mgr-department').value.trim();
+      const position = document.getElementById('mgr-position').value.trim();
+      const academic_degree = document.getElementById('mgr-degree').value;
+      const hireDateRaw = document.getElementById('mgr-hire-date').value;
+      const sanctions = document.getElementById('mgr-sanctions').value.trim() || 'Взысканий нет';
+
+      const btn = document.getElementById('mgr-save-btn');
+      const msgEl = document.getElementById('mgr-save-msg');
+      btn.disabled = true;
+      btn.textContent = "Сохраняем...";
+      msgEl.classList.add('hidden');
+
+      try {
+        const payload = {
+          email,
+          nickname,
+          department,
+          position,
+          academic_degree,
+          hire_date: hireDateRaw || null,
+          sanctions,
+          updated_at: new Date().toISOString()
+        };
+
+        const { error } = await supabaseClient
+          .from('employee_profiles')
+          .upsert(payload, { onConflict: 'email' });
+
+        if (error) throw error;
+
+        await loadAllProfilesForManager();
+        if (email === currentUserEmail) {
+          await loadOwnProfile(currentUserEmail);
+        }
+        showInlineMessage(msgEl, `Карточка сотрудника ${email} сохранена.`, false);
+      } catch (err) {
+        showInlineMessage(msgEl, err?.message || "Не удалось сохранить карточку сотрудника.", true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Сохранить карточку";
+      }
+    }
+
+    function resetGreetSlot() {
+      const slot = document.getElementById('greet-slot');
+      if (!slot) return;
+      slot.classList.remove('is-hidden', 'is-shattering', 'is-collapsing');
+    }
+
+    function handleGreetReply() {
+      const slot = document.getElementById('greet-slot');
+      const box = document.getElementById('greet-box');
+      if (!slot || !box || slot.classList.contains('is-shattering')) return;
+
+      const boxRect = box.getBoundingClientRect();
+      const slotRect = slot.getBoundingClientRect();
+      slot.classList.add('is-shattering');
+
+      const fragment = document.createDocumentFragment();
+      for (let i = 0; i < 130; i++) {
+        const p = document.createElement('span');
+        p.className = 'greet-particle';
+        const size = (Math.random() * 6 + 3).toFixed(1);
+        const x = boxRect.left - slotRect.left + Math.random() * boxRect.width;
+        const y = boxRect.top - slotRect.top + Math.random() * boxRect.height;
+        const dx = (Math.random() * 260 - 130).toFixed(1) + 'px';
+        const dy = (Math.random() * 116 - 72).toFixed(1) + 'px';
+        const dur = (Math.random() * 460 + 860).toFixed(0) + 'ms';
+
+        p.style.width = `${size}px`;
+        p.style.height = `${size}px`;
+        p.style.left = `${x.toFixed(1)}px`;
+        p.style.top = `${y.toFixed(1)}px`;
+        p.style.setProperty('--dx', dx);
+        p.style.setProperty('--dy', dy);
+        p.style.setProperty('--dur', dur);
+
+        fragment.appendChild(p);
+        setTimeout(() => p.remove(), 1400);
+      }
+      slot.appendChild(fragment);
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          slot.classList.add('is-collapsing');
+        });
+      });
+
+      setTimeout(() => {
+        slot.classList.add('is-hidden');
+      }, 1050);
+    }
+
+    async function resolveUserRole(email) {
+      const normalized = (email || '').trim().toLowerCase();
+      if (!normalized) return null;
+
+      try {
+        const { data, error } = await supabaseClient
+          .from('user_roles')
+          .select('role')
+          .ilike('email', normalized)
+          .maybeSingle();
+
+        if (!error && data?.role) {
+          return data.role === 'manager' ? 'manager' : 'worker';
+        }
+      } catch (_) {}
+
+      return fallbackRoles[normalized] || null;
+    }
+
+    function applyRoleUI(role, email) {
+      currentRole = role;
+      currentUserEmail = (email || '').trim().toLowerCase();
+
+      const badge = document.getElementById('role-badge');
+      const badgeDot = document.getElementById('role-badge-dot');
+      const badgeText = document.getElementById('role-badge-text');
+      const welcomeTitle = document.getElementById('welcome-title');
+      const welcomeSub = document.getElementById('welcome-sub');
+      const emailLabel = document.getElementById('user-email-label');
+      const mgrEditor = document.getElementById('manager-profile-editor');
+      const cabinetHint = document.getElementById('cabinet-status-hint');
+
+      emailLabel.textContent = currentUserEmail;
+
+      if (role === 'manager') {
+        badge.className = "hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-amber-400/15 border border-amber-300/40 text-amber-200 transition-all duration-500";
+        badgeDot.className = "w-1.5 h-1.5 rounded-full bg-amber-400";
+        badgeText.textContent = "Роль: Руководитель";
+        welcomeTitle.textContent = "Панель руководства ЦГБ";
+        welcomeSub.textContent = "Полный доступ к кадровым таблицам, расписанию новостей, чёрному списку МЗ и общим ресурсам";
+        mgrEditor.classList.remove('hidden');
+        cabinetHint.textContent = "Просмотр своего профиля + редактирование карточек";
+      } else {
+        badge.className = "hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-sky-400/12 border border-sky-300/30 text-sky-200 transition-all duration-500";
+        badgeDot.className = "w-1.5 h-1.5 rounded-full bg-sky-400";
+        badgeText.textContent = "Роль: Сотрудник";
+        welcomeTitle.textContent = "Рабочее пространство сотрудника";
+        welcomeSub.textContent = "Быстрый доступ к таблицам отчётности, уставу и разделам форума";
+        mgrEditor.classList.add('hidden');
+        cabinetHint.textContent = "Только просмотр";
+      }
+
+      renderCards();
+    }
+
+    async function handleSession(session) {
+      const authView = document.getElementById('auth-view');
+      const appView = document.getElementById('app-view');
+      const headerAuth = document.getElementById('header-auth-controls');
+      const errEl = document.getElementById('auth-error');
+
+      if (!session?.user?.email) {
+        currentUserEmail = '';
+        currentOwnProfile = null;
+        managerProfilesCache = [];
+        headerAuth.classList.add('hidden');
+        headerAuth.classList.remove('flex');
+        appView.classList.add('hidden');
+        authView.classList.remove('hidden');
+        return;
+      }
+
+      const role = await resolveUserRole(session.user.email);
+      if (!role) {
+        await supabaseClient.auth.signOut();
+        headerAuth.classList.add('hidden');
+        headerAuth.classList.remove('flex');
+        appView.classList.add('hidden');
+        authView.classList.remove('hidden');
+        resetOtpStep();
+        errEl.textContent = "Эта почта не числится в списке доступа ЦГБ г. Приволжск.";
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const wasLoggedOut = appView.classList.contains('hidden');
+      errEl.classList.add('hidden');
+      authView.classList.add('hidden');
+      appView.classList.remove('hidden');
+      if (wasLoggedOut) {
+        resetGreetSlot();
+        switchPage('navigator');
+      }
+      headerAuth.classList.remove('hidden');
+      headerAuth.classList.add('flex');
+      applyRoleUI(role, session.user.email);
+
+      await loadOwnProfile(session.user.email);
+      if (role === 'manager') {
+        await loadAllProfilesForManager();
+      }
+    }
+
+    async function sendCodeToEmail(email) {
+      const { error } = await supabaseClient.auth.signInWithOtp({
+        email,
+        options: {
+          shouldCreateUser: true
+        }
+      });
+      if (error) throw error;
+    }
+
+    async function handleSendOtp(e) {
+      e.preventDefault();
+      const email = document.getElementById('otp-email').value.trim().toLowerCase();
+      const errEl = document.getElementById('auth-error');
+      const infoEl = document.getElementById('auth-info');
+      const btn = document.getElementById('send-otp-btn');
+
+      errEl.classList.add('hidden');
+      infoEl.classList.add('hidden');
+
+      const role = await resolveUserRole(email);
+      if (!role) {
+        errEl.textContent = "Эта почта не найдена в списке сотрудников или руководства.";
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Отправляем код...";
+
+      try {
+        await sendCodeToEmail(email);
+        pendingEmail = email;
+        document.getElementById('email-step-form').classList.add('hidden');
+        document.getElementById('code-step-form').classList.remove('hidden');
+        document.getElementById('sent-to-label').textContent = `Код отправлен на ${email}`;
+        document.getElementById('otp-code').value = '';
+        document.getElementById('otp-code').focus();
+      } catch (err) {
+        errEl.textContent = err?.message || "Не удалось отправить код. Проверьте настройки Email в Supabase.";
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Получить 6-значный код";
+      }
+    }
+
+    async function handleVerifyOtp(e) {
+      e.preventDefault();
+      const token = document.getElementById('otp-code').value.trim();
+      const errEl = document.getElementById('code-error');
+      const btn = document.getElementById('verify-otp-btn');
+
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = "Проверяем...";
+
+      try {
+        const { data, error } = await supabaseClient.auth.verifyOtp({
+          email: pendingEmail,
+          token,
+          type: 'email'
+        });
+
+        if (error) {
+          errEl.textContent = "Неверный или просроченный код.";
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        if (data?.session) {
+          await handleSession(data.session);
+        }
+      } catch (_) {
+        errEl.textContent = "Ошибка при проверке кода.";
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Подтвердить и войти";
+      }
+    }
+
+    async function resendOtp() {
+      if (!pendingEmail) return;
+      const errEl = document.getElementById('code-error');
+      const btn = document.getElementById('resend-otp-btn');
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = "Отправляем...";
+      try {
+        await sendCodeToEmail(pendingEmail);
+      } catch (err) {
+        errEl.textContent = err?.message || "Не удалось отправить код повторно.";
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Отправить код повторно";
+      }
+    }
+
+    function resetOtpStep() {
+      pendingEmail = '';
+      document.getElementById('code-step-form').classList.add('hidden');
+      document.getElementById('email-step-form').classList.remove('hidden');
+      document.getElementById('code-error').classList.add('hidden');
+    }
+
+    async function signOut() {
+      await supabaseClient.auth.signOut();
+      resetOtpStep();
+    }
+
+    function setCategory(cat) {
+      currentCategory = cat;
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        if (btn.dataset.cat === cat) {
+          btn.className = "cat-btn filter-btn is-active px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer";
+        } else {
+          btn.className = "cat-btn filter-btn px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer";
+        }
+      });
+      renderCards();
+    }
+
+    function copyLink(e, url, title) {
+      e.preventDefault();
+      e.stopPropagation();
+      navigator.clipboard?.writeText(url).catch(() => {});
+      showToast(`Скопировано: ${title}`);
+    }
+
+    function createCardHTML(item, isManager) {
+      const badgeStyle = item.type === 'sheets'
+        ? 'bg-emerald-400/15 text-emerald-200 border border-emerald-300/25'
+        : 'bg-sky-400/15 text-sky-200 border border-sky-300/25';
+
+      const cardClass = isManager ? 'nav-card-manager' : 'nav-card';
+      const titleHover = isManager ? 'group-hover:text-amber-200' : 'group-hover:text-sky-200';
+      const safeTitle = item.title.replace(/'/g, "\\'");
+
+      const copyBtnHTML = item.type !== 'sheets'
+        ? `<button type="button" title="Скопировать ссылку"
+             onclick="copyLink(event, '${item.url}', '${safeTitle}')"
+             class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 hover:text-white flex items-center justify-center transition-all duration-300 text-xs cursor-pointer">
+             ⧉
+           </button>`
+        : '';
+
+      return `
+        <a href="${item.url}" target="_blank" rel="noopener noreferrer"
+           class="group block ${cardClass} card-enter rounded-2xl p-5">
+          <div class="flex items-center justify-between gap-2 mb-3.5">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium ${badgeStyle}">
+              <span>${item.icon}</span> ${item.badge}
+            </span>
+            <div class="flex items-center gap-1.5">
+              ${copyBtnHTML}
+              <span class="w-7 h-7 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-slate-300 group-hover:text-white group-hover:bg-white/12 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-500 text-xs">↗</span>
+            </div>
+          </div>
+          <h3 class="font-semibold text-white mb-1.5 ${titleHover} transition-colors duration-500 leading-snug">${item.title}</h3>
+          <p class="text-xs text-slate-300/75 leading-relaxed">${item.desc}</p>
+        </a>
+      `;
+    }
+
+    function animateCardsIn(container) {
+      const cards = container.querySelectorAll('.card-enter');
+      cards.forEach((card, idx) => {
+        setTimeout(() => {
+          requestAnimationFrame(() => {
+            card.classList.add('card-enter-active');
+          });
+        }, Math.min(idx * 45, 220));
+      });
+    }
+
+    function renderCards() {
+      const query = document.getElementById('search-input').value.trim().toLowerCase();
+
+      const filterFn = (item) => {
+        const matchesCat = currentCategory === 'all' || item.type === currentCategory;
+        const matchesQuery = !query || item.title.toLowerCase().includes(query) || item.desc.toLowerCase().includes(query);
+        return matchesCat && matchesQuery;
+      };
+
+      const filteredManager = managerResources.filter(filterFn);
+      const filteredWorker = workerResources.filter(filterFn);
+
+      const managerSection = document.getElementById('manager-section');
+      const managerGrid = document.getElementById('manager-grid');
+      const workerGrid = document.getElementById('worker-grid');
+
+      let visibleTotal = filteredWorker.length;
+
+      if (currentRole === 'manager') {
+        visibleTotal += filteredManager.length;
+        managerSection.classList.remove('hidden');
+        managerGrid.innerHTML = filteredManager.map(item => createCardHTML(item, true)).join('');
+        document.getElementById('manager-count').textContent = `${filteredManager.length} из ${managerResources.length}`;
+        animateCardsIn(managerGrid);
+      } else {
+        managerSection.classList.add('hidden');
+      }
+
+      document.getElementById('total-visible-count').textContent = visibleTotal;
+
+      workerGrid.innerHTML = filteredWorker.map(item => createCardHTML(item, false)).join('');
+      document.getElementById('worker-count').textContent = `${filteredWorker.length} из ${workerResources.length}`;
+      animateCardsIn(workerGrid);
+    }
+
+    function initParticles() {
+      const box = document.getElementById('bg-particles');
+      const total = 165;
+      for (let i = 0; i < total; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'dot';
+        const isForeground = i % 7 === 0;
+        const size = isForeground
+          ? (Math.random() * 2.2 + 2.6).toFixed(1)
+          : (Math.random() * 1.8 + 0.9).toFixed(1);
+        const opMin = (Math.random() * 0.14 + 0.08).toFixed(2);
+        const opMax = isForeground
+          ? (Math.random() * 0.35 + 0.35).toFixed(2)
+          : (Math.random() * 0.32 + 0.22).toFixed(2);
+        const dx = (Math.random() * 34 - 17).toFixed(1) + 'px';
+
+        dot.style.width = `${size}px`;
+        dot.style.height = `${size}px`;
+        dot.style.left = `${(Math.random() * 100).toFixed(2)}%`;
+        dot.style.setProperty('--op-min', opMin);
+        dot.style.setProperty('--op-max', opMax);
+        dot.style.setProperty('--dx', dx);
+        dot.style.animationDuration = isForeground
+          ? `${(Math.random() * 14 + 18).toFixed(1)}s`
+          : `${(Math.random() * 24 + 28).toFixed(1)}s`;
+        dot.style.animationDelay = `${(Math.random() * -48).toFixed(1)}s`;
+        box.appendChild(dot);
+      }
+    }
+
+    function initConstellations() {
+      const canvas = document.getElementById('constellation-canvas');
+      const ctx = canvas.getContext('2d');
+      let width = canvas.width = window.innerWidth;
+      let height = canvas.height = window.innerHeight;
+      let mouse = { x: width * 0.5, y: height * 0.3 };
+
+      const starCount = Math.min(Math.floor((width * height) / 28000), 56);
+      const stars = Array.from({ length: starCount }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.14,
+        vy: (Math.random() - 0.5) * 0.14,
+        r: Math.random() * 1.3 + 0.7,
+        alpha: Math.random() * 0.4 + 0.2
+      }));
+
+      window.addEventListener('resize', () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      }, { passive: true });
+
+      window.addEventListener('pointermove', (e) => {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+      }, { passive: true });
+
+      function draw() {
+        if (!document.hidden) {
+          ctx.clearRect(0, 0, width, height);
+
+          for (let i = 0; i < stars.length; i++) {
+            const s = stars[i];
+            s.x += s.vx;
+            s.y += s.vy;
+
+            if (s.x < 0) s.x = width;
+            if (s.x > width) s.x = 0;
+            if (s.y < 0) s.y = height;
+            if (s.y > height) s.y = 0;
+
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(186, 230, 253, ${s.alpha})`;
+            ctx.fill();
+
+            for (let j = i + 1; j < stars.length; j++) {
+              const s2 = stars[j];
+              const dx = s.x - s2.x;
+              const dy = s.y - s2.y;
+              const dist = Math.hypot(dx, dy);
+              if (dist < 135) {
+                const lineAlpha = (1 - dist / 135) * 0.09;
+                ctx.beginPath();
+                ctx.moveTo(s.x, s.y);
+                ctx.lineTo(s2.x, s2.y);
+                ctx.strokeStyle = `rgba(125, 211, 252, ${lineAlpha})`;
+                ctx.lineWidth = 0.8;
+                ctx.stroke();
+              }
+            }
+
+            const mdx = s.x - mouse.x;
+            const mdy = s.y - mouse.y;
+            const mDist = Math.hypot(mdx, mdy);
+            if (mDist < 140) {
+              const mAlpha = (1 - mDist / 140) * 0.08;
+              ctx.beginPath();
+              ctx.moveTo(s.x, s.y);
+              ctx.lineTo(mouse.x, mouse.y);
+              ctx.strokeStyle = `rgba(186, 230, 253, ${mAlpha})`;
+              ctx.lineWidth = 0.7;
+              ctx.stroke();
+            }
+          }
+        }
+        requestAnimationFrame(draw);
+      }
+
+      draw();
+    }
+
+    function initSkyObjects() {
+      setInterval(() => {
+        if (document.hidden) return;
+        const isComet = Math.random() < 0.4;
+        const el = document.createElement('div');
+        el.className = isComet ? 'comet' : 'shooting-star';
+        el.style.left = `${(Math.random() * 55 + 42).toFixed(1)}%`;
+        el.style.top = `${(Math.random() * 30 + 5).toFixed(1)}%`;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), isComet ? 3900 : 2700);
+      }, 6500);
+    }
+
+    function initClock() {
+      const el = document.getElementById('msk-clock');
+      const update = () => {
+        const now = new Date();
+        el.textContent = now.toLocaleTimeString('ru-RU', {
+          timeZone: 'Europe/Moscow',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+      };
+      update();
+      setInterval(update, 1000);
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      document.documentElement.style.setProperty('--mouse-x', `${e.clientX}px`);
+      document.documentElement.style.setProperty('--mouse-y', `${e.clientY}px`);
+    }, { passive: true });
+
+    initConstellations();
+    initParticles();
+    initSkyObjects();
+    initClock();
+    renderMedications();
+
+    supabaseClient.auth.getSession().then(({ data }) => handleSession(data.session));
+    supabaseClient.auth.onAuthStateChange((_event, session) => {
+      handleSession(session);
+    });
+  </script>
+</body>
+</html>
