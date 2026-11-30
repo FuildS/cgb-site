@@ -632,7 +632,7 @@
           </div>
         </div>
         <div class="text-xs text-sky-100/85 bg-[#061326]/90 border border-sky-200/20 px-3.5 py-1.5 rounded-xl">
-          Доступно разделов: <span id="total-visible-count" class="font-semibold text-white">9</span>
+          Доступно разделов: <span id="total-visible-count" class="font-semibold text-white">12</span>
         </div>
       </div>
 
@@ -663,6 +663,10 @@
           <button type="button" onclick="setCategory('forum')" data-cat="forum"
             class="cat-btn filter-btn px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer">
             Форум и правила
+          </button>
+          <button type="button" onclick="setCategory('social')" data-cat="social"
+            class="cat-btn filter-btn px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer">
+            Сообщества и связь
           </button>
         </div>
       </div>
@@ -1118,6 +1122,30 @@
         badge: "Форум",
         icon: "⚖️",
         url: "https://forum.gtaprovince.ru/topic/741175-province-rp-3-obschie-pravila-gosudarstvennyh-organizaciy/"
+      },
+      {
+        title: "Группа ЦГБ-П",
+        desc: "Официальное сообщество ЦГБ г. Приволжск ВКонтакте — объявления, новости и информация фракции.",
+        type: "social",
+        badge: "Сообщество",
+        icon: "💬",
+        url: "https://vk.com/cgbp_rp3"
+      },
+      {
+        title: "Группа МЗ",
+        desc: "Официальное сообщество Министерства Здравоохранения ВКонтакте на 3-м сервере.",
+        type: "social",
+        badge: "Сообщество",
+        icon: "🏥",
+        url: "https://vk.com/minzdrav_rp3"
+      },
+      {
+        title: "Дискорд 3-го сервера",
+        desc: "Голосовые каналы и связь сотрудников ЦГБ-П и структур 3-го сервера.",
+        type: "social",
+        badge: "Discord",
+        icon: "🎧",
+        url: "https://discord.gg/BxxMaKJd"
       }
     ];
 
@@ -1831,7 +1859,9 @@
     function createCardHTML(item, isManager) {
       const badgeStyle = item.type === 'sheets'
         ? 'bg-emerald-400/15 text-emerald-200 border border-emerald-300/25'
-        : 'bg-sky-400/15 text-sky-200 border border-sky-300/25';
+        : item.type === 'social'
+          ? 'bg-indigo-400/15 text-indigo-200 border border-indigo-300/25'
+          : 'bg-sky-400/15 text-sky-200 border border-sky-300/25';
 
       const cardClass = isManager ? 'nav-card-manager' : 'nav-card';
       const titleHover = isManager ? 'group-hover:text-amber-200' : 'group-hover:text-sky-200';
