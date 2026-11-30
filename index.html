@@ -309,6 +309,26 @@
       border: 1px solid rgba(56, 189, 248, 0.25);
     }
 
+    /* Кликабельная строка say в клятве Гиппократа */
+    .oath-say-row {
+      background: rgba(5, 15, 31, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      transition:
+        border-color 0.25s var(--ease-silk),
+        background-color 0.25s var(--ease-silk),
+        transform 0.25s var(--ease-silk);
+    }
+
+    .oath-say-row:hover {
+      background: rgba(12, 32, 62, 0.95);
+      border-color: rgba(125, 211, 252, 0.62);
+      transform: translateX(2px);
+    }
+
+    .oath-say-row:active {
+      transform: scale(0.995);
+    }
+
     .card-enter {
       opacity: 0;
       transform: translate3d(0, 12px, 0);
@@ -595,6 +615,10 @@
         class="page-tab px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
         Справочник медикаментов
       </button>
+      <button type="button" id="tab-oath" onclick="switchPage('oath')"
+        class="page-tab px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+        Клятва Гиппократа
+      </button>
       <button type="button" id="tab-cabinet" onclick="switchPage('cabinet')"
         class="page-tab px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
         Личный кабинет
@@ -728,7 +752,73 @@
       <div id="meds-list" class="space-y-3.5"></div>
     </div>
 
-    <!-- СТРАНИЦА 3: ЛИЧНЫЙ КАБИНЕТ -->
+    <!-- СТРАНИЦА 3: КЛЯТВА ГИППОКРАТА -->
+    <div id="page-oath" class="hidden space-y-5">
+      <div class="framed-panel rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-sky-200/15">
+          <div>
+            <h2 class="text-base font-semibold text-white">Клятва Гиппократа</h2>
+            <p class="text-xs text-sky-200/70 mt-0.5">Торжественное обязательство интерна и правила сдачи клятвы</p>
+          </div>
+          <span class="text-xs px-3 py-1 rounded-xl bg-sky-400/12 border border-sky-300/25 text-sky-200">
+            МУИ · ПоМЗ
+          </span>
+        </div>
+
+        <p class="text-xs sm:text-sm text-sky-100/90 leading-relaxed mb-4">
+          Клятва Гиппократа — торжественная часть для каждого сотрудника, являющегося интерном в Медицинском Университете Интернатуры. Сотрудник, который прочтёт эту клятву, обязан придерживаться сказанного наяву!
+        </p>
+
+        <div class="rounded-xl bg-[#061326]/80 border border-amber-300/25 p-4 mb-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <p class="text-xs sm:text-sm text-amber-100/95 leading-relaxed">
+              В случае нарушения сотрудник может быть привлечён к дисциплинарной ответственности за нарушение пункта <strong class="text-amber-200">3.27</strong>, а также <strong class="text-amber-200">4.23 ПоМЗ</strong>:
+            </p>
+            <button type="button" id="toggle-pomz-btn" onclick="togglePomzDetails()"
+              class="px-3 py-1 rounded-lg text-xs font-medium bg-amber-400/15 hover:bg-amber-400/25 border border-amber-300/35 text-amber-200 transition cursor-pointer shrink-0">
+              Показать пункты
+            </button>
+          </div>
+
+          <div id="pomz-details" class="hidden mt-3 pt-3 border-t border-amber-200/15 space-y-2 text-xs text-slate-200/90 leading-relaxed">
+            <p><strong class="text-amber-200">3.27.</strong> Каждый сотрудник обязан соблюдать клятву Гиппократа.</p>
+            <p><strong class="text-amber-200">4.23.</strong> Запрещено приступать к должностным обязанностям без сданной клятвы Гиппократа. — Отстранение от врачевания до момента сдачи клятвы, при повторном нарушении — выговор.</p>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-widest text-sky-200 mb-3">Правила принятия и прочтения клятвы</h3>
+          <ul class="space-y-2 text-xs sm:text-sm text-slate-200/90 leading-relaxed">
+            <li class="flex items-start gap-2.5">
+              <span class="text-sky-300 mt-0.5">▸</span>
+              <span>Сотрудник отправляется в мэрию своего города совместно с сотрудником старшего/руководящего состава или лидером;</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="text-sky-300 mt-0.5">▸</span>
+              <span>Сотрудник зачитывает клятву в текстовый или голосовой чат строго в соответствии с её текстом;</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <span class="text-sky-300 mt-0.5">▸</span>
+              <span>После успешной сдачи сотрудник может повышаться и приступать к рабочей деятельности полноценно.</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="framed-panel rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-4 border-b border-sky-200/15">
+          <div>
+            <h3 class="text-sm sm:text-base font-semibold text-white">Чтение клятвы</h3>
+            <p class="text-xs text-sky-200/70 mt-0.5">Нажмите на любую строчку, чтобы скопировать команду <span class="mono-tag text-sky-200">say</span></p>
+          </div>
+          <span class="text-xs text-sky-200/75">Строк: <strong id="oath-lines-count" class="text-white">12</strong></span>
+        </div>
+
+        <div id="oath-say-list" class="space-y-2.5"></div>
+      </div>
+    </div>
+
+    <!-- СТРАНИЦА 4: ЛИЧНЫЙ КАБИНЕТ -->
     <div id="page-cabinet" class="hidden">
       <section id="cabinet-section" class="section-anim">
         <div class="flex items-center gap-2 mb-4">
@@ -1149,6 +1239,21 @@
       }
     ];
 
+    const hippocraticOathSayLines = [
+      "say Я торжественно клянусь посвятить свою жизнь служению человечеству.",
+      "say Я воздам своим учителям должным уважением и благодарностью.",
+      "say Я достойно и добросовестно буду исполнять свои профессиональные обязанности.",
+      "say Здоровье моего пациента будет основной моей заботой.",
+      "say Я буду уважать доверенные мне тайны.",
+      "say Я всеми средствами, которые в моей власти, буду поддерживать честь и благородные традиции профессии врача.",
+      "say К своим коллегам я буду относиться как к братьям.",
+      "say Я не позволю, чтобы религиозные, национальные, расовые, политические или социальные мотивы...",
+      "say ...помешали мне исполнить свой долг по отношению к пациенту.",
+      "say Я буду придерживаться глубочайшего уважения к человеческой жизни, начиная с момента зачатия.",
+      "say Даже под угрозой я не буду использовать свои знания против законов человечности.",
+      "say Я обещаю это торжественно, добровольно и чистосердечно."
+    ];
+
     function stripParentheses(text) {
       return text
         .replace(/\([^)]*\)/g, " ")
@@ -1248,14 +1353,15 @@
     }
 
     function switchPage(page) {
-      const validPage = ['navigator', 'meds', 'cabinet'].includes(page) ? page : 'navigator';
+      const validPage = ['navigator', 'meds', 'oath', 'cabinet'].includes(page) ? page : 'navigator';
       currentPage = validPage;
 
       document.getElementById('page-navigator').classList.toggle('hidden', validPage !== 'navigator');
       document.getElementById('page-meds').classList.toggle('hidden', validPage !== 'meds');
+      document.getElementById('page-oath').classList.toggle('hidden', validPage !== 'oath');
       document.getElementById('page-cabinet').classList.toggle('hidden', validPage !== 'cabinet');
 
-      ['navigator', 'meds', 'cabinet'].forEach((key) => {
+      ['navigator', 'meds', 'oath', 'cabinet'].forEach((key) => {
         const tab = document.getElementById(`tab-${key}`);
         if (!tab) return;
         tab.className = key === validPage
@@ -1265,7 +1371,46 @@
 
       if (validPage === 'meds') {
         renderMedications();
+      } else if (validPage === 'oath') {
+        renderOathSayLines();
       }
+    }
+
+    function togglePomzDetails() {
+      const details = document.getElementById('pomz-details');
+      const btn = document.getElementById('toggle-pomz-btn');
+      if (!details || !btn) return;
+      const isHidden = details.classList.contains('hidden');
+      details.classList.toggle('hidden', !isHidden);
+      btn.textContent = isHidden ? 'Скрыть контент' : 'Показать пункты';
+    }
+
+    function copyOathLine(index) {
+      const line = hippocraticOathSayLines[index];
+      if (!line) return;
+      navigator.clipboard?.writeText(line).catch(() => {});
+      showToast(`Скопировано (${index + 1}/${hippocraticOathSayLines.length}): ${line}`);
+    }
+
+    function renderOathSayLines() {
+      const listEl = document.getElementById('oath-say-list');
+      const countEl = document.getElementById('oath-lines-count');
+      if (!listEl) return;
+
+      if (countEl) {
+        countEl.textContent = String(hippocraticOathSayLines.length);
+      }
+
+      listEl.innerHTML = hippocraticOathSayLines.map((line, idx) => `
+        <div role="button" tabindex="0" onclick="copyOathLine(${idx})"
+          onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); copyOathLine(${idx}); }"
+          class="oath-say-row rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3 cursor-pointer select-all">
+          <p class="mono-tag text-xs sm:text-[13px] text-sky-100 leading-relaxed break-words">${escapeHtml(line)}</p>
+          <span class="mono-tag text-[11px] px-2.5 py-1 rounded-lg bg-sky-400/12 border border-sky-300/25 text-sky-200 shrink-0">
+            Копировать
+          </span>
+        </div>
+      `).join('');
     }
 
     function copyMedBlock(displayLine, sayLine, condition) {
@@ -2089,6 +2234,7 @@
     initSkyObjects();
     initClock();
     renderMedications();
+    renderOathSayLines();
 
     supabaseClient.auth.getSession().then(({ data }) => handleSession(data.session));
     supabaseClient.auth.onAuthStateChange((_event, session) => {
