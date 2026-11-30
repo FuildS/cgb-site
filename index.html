@@ -902,21 +902,24 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
             <h2 class="text-sm sm:text-base font-semibold text-amber-200">Новое объявление фракции</h2>
-            <p class="text-xs text-slate-300/75">Публикация сразу появится в бегущей ленте навигатора и в общем списке новостей</p>
+            <p class="text-xs text-slate-300/75">Можно писать с разделением на абзацы (`Enter` — новая строка). Публикация сразу появится в ленте и списке новостей</p>
           </div>
           <span class="text-[11px] px-2.5 py-1 rounded-lg bg-amber-400/15 border border-amber-300/30 text-amber-200">
             Только руководство
           </span>
         </div>
 
-        <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-          <input id="news-input" type="text" required maxlength="600"
-            placeholder="Введите новость, изменение или объявление для состава..."
-            class="framed-input flex-1 px-4 py-2.5 rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none transition-all duration-300" />
-          <button id="news-publish-btn" type="submit"
-            class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-all duration-300 cursor-pointer shrink-0">
-            Опубликовать
-          </button>
+        <div class="space-y-3">
+          <textarea id="news-input" rows="5" required maxlength="2000"
+            placeholder="Например:&#10;&#10;Уважаемые сотрудники, напоминаем о важных изменениях.&#10;&#10;1. Сдача отчётов до понедельника 23:59 по МСК."
+            class="framed-input w-full px-4 py-3 rounded-xl text-sm text-white placeholder-slate-400 leading-relaxed resize-y min-h-[120px] focus:outline-none transition-all duration-300"></textarea>
+
+          <div class="flex justify-end">
+            <button id="news-publish-btn" type="submit"
+              class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-all duration-300 cursor-pointer shrink-0">
+              Опубликовать
+            </button>
+          </div>
         </div>
         <p id="news-publish-msg" class="hidden mt-2.5 text-xs rounded-xl px-3.5 py-2"></p>
       </form>
@@ -1580,7 +1583,7 @@
 
         const renderMiniCard = (n) => `
           <div onclick="switchPage('news')" class="news-mini-item cursor-pointer">
-            <p class="text-xs sm:text-sm text-sky-100 leading-relaxed">${escapeHtml(n.content)}</p>
+            <p class="text-xs sm:text-sm text-sky-100 leading-relaxed whitespace-pre-line">${escapeHtml(n.content)}</p>
             <div class="mt-2.5 flex items-center justify-between gap-2 text-[11px] text-slate-400">
               <span class="truncate">${escapeHtml(n.author_email || 'Руководство')}</span>
               <span class="shrink-0">${escapeHtml(formatNewsDate(n.created_at))}</span>
@@ -1666,7 +1669,8 @@
       const input = document.getElementById('news-input');
       const btn = document.getElementById('news-publish-btn');
       const msgEl = document.getElementById('news-publish-msg');
-      const content = (input?.value || '').trim();
+      const rawText = (input?.value || '').replace(/\r\n/g, '\n');
+      const content = rawText.replace(/^\n+|\n+$/g, '').trim();
       if (!content) return;
 
       btn.disabled = true;
