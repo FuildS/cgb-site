@@ -1489,21 +1489,10 @@ form button[type=submit]:hover:not(:disabled){transform:translateY(-1px);filter:
     });
 
     // Резервный список ролей (при наличии таблицы user_roles в Supabase приоритет у неё)
-    const fallbackRoles = {
-      "alex69017879@gmail.com": "manager",
-      "sashanizhnik7@gmail.com": "manager",
-      "alma3kpyt@gmail.com": "manager",
-      "lancesharp124@gmail.com": "manager",
-      "antonpolicertylice@gmail.com": "manager",
-      "kopasha290713@gmail.com": "manager",
-      "stalkerak74ms1@gmail.com": "worker",
-      "solopov0002@gmail.com": "worker",
-      "ak9747032450@gmail.com": "worker",
-      "e40456562@gmail.com": "worker",
-      "yushikage777@gmail.com": "worker",
-      "artyusenkoaruna@gmail.com": "worker",
-      "avensis200846@gmail.com": "worker"
-    };
+    // Список ролей больше не хранится в коде страницы — только в таблице
+    // user_roles на Supabase (защищена RLS). Этот объект — просто подстраховка
+    // на случай сбоя сети при запросе к базе, поэтому он пуст.
+    const fallbackRoles = {};
 
     const managerResources = [
       {
