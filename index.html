@@ -308,6 +308,10 @@
       user-select: none;
     }
 
+    .custom-select.is-open {
+      z-index: 45;
+    }
+
     .custom-select__trigger {
       width: 100%;
       display: flex;
@@ -353,7 +357,7 @@
       left: 0;
       right: 0;
       top: calc(100% + 8px);
-      z-index: 35;
+      z-index: 50;
       max-height: 270px;
       overflow-y: auto;
       padding: 6px;
@@ -807,6 +811,27 @@ form button[type=submit]:hover:not(:disabled){transform:translateY(-1px);filter:
 .auth-hero h2{font-size:clamp(24px,5vw,32px);line-height:1.15;color:#fff}
 .auth-hero p{margin-top:10px;font-size:14px;color:rgba(203,224,245,.7)}
 
+
+/* ============ STATS & NEWS BADGE ============ */
+.tab-badge{position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#fb7185;color:#2b0410;font:700 10px/17px 'JetBrains Mono',monospace;text-align:center;box-shadow:0 0 0 2px #050b18}
+#tab-news{position:relative}
+.stat-card{border-radius:18px;padding:16px 18px;background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015));box-shadow:0 0 0 1px rgba(186,230,253,.16)}
+.stat-card b{display:block;font:600 28px/1.1 'Unbounded',sans-serif;color:#fff;margin-bottom:4px}
+.stat-card span{font-size:12px;color:rgba(203,224,245,.65)}
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.bar-row .bar-label{flex:0 0 150px;font-size:12px;color:rgba(203,224,245,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-track{flex:1;height:10px;border-radius:99px;background:rgba(255,255,255,.06);overflow:hidden}
+.bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#38bdf8,#5eead4);transition:width .6s var(--ease-silk)}
+.bar-fill.amber{background:linear-gradient(90deg,#fbbf24,#f97316)}
+.bar-row .bar-value{flex:0 0 28px;text-align:right;font-size:12px;color:#fff;font-weight:600}
+.bar-row--clickable{cursor:pointer;padding:4px 6px;margin:-4px -6px 6px;border-radius:10px;transition:background-color .25s}
+.bar-row--clickable:hover{background:rgba(125,211,252,.08)}
+.bar-row--clickable:hover .bar-label{color:#fff}
+.stat-card b.growth-pos{color:#5eead4}
+.stat-card b.growth-neg{color:#fb7185}
+.stat-card b.growth-zero{color:#fff}
+.stat-growth-sub{font-size:11px;color:rgba(203,224,245,.55);margin-top:4px;display:block}
+
 #app-view>div:not(.hidden){animation:pageIn .6s var(--ease-silk)}
 @media(max-width:1023px){.news-ticker-viewport{height:380px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -934,6 +959,11 @@ form button[type=submit]:hover:not(:disabled){transform:translateY(-1px);filter:
       <button type="button" id="tab-news" onclick="switchPage('news')"
         class="page-tab px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
         Новости
+        <span id="news-badge" class="tab-badge hidden">0</span>
+      </button>
+      <button type="button" id="tab-stats" onclick="switchPage('stats')"
+        class="page-tab hidden px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+        Статистика
       </button>
       <button type="button" id="tab-cabinet" onclick="switchPage('cabinet')"
         class="page-tab px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
@@ -1200,6 +1230,44 @@ form button[type=submit]:hover:not(:disabled){transform:translateY(-1px);filter:
         </div>
 
         <div id="news-full-list" class="space-y-3"></div>
+      </div>
+    </div>
+
+    <!-- СТРАНИЦА: СТАТИСТИКА (только руководство) -->
+    <div id="page-stats" class="hidden space-y-5">
+      <div class="framed-panel rounded-2xl p-5 sm:p-6">
+        <div class="pb-4 mb-4 border-b border-sky-200/15">
+          <h2 class="text-base font-semibold text-white">Статистика по сотрудникам</h2>
+          <p class="text-xs text-sky-200/70 mt-0.5">Сводка собирается из карточек сотрудников в реальном времени</p>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div class="stat-card"><b id="stat-total">0</b><span>Всего сотрудников</span></div>
+          <div class="stat-card"><b id="stat-sanctions">0</b><span>С действующими взысканиями</span></div>
+          <div class="stat-card">
+            <b id="stat-growth">0</b><span>Прирост за неделю</span>
+            <span id="stat-growth-sub" class="stat-growth-sub"></span>
+          </div>
+          <div class="stat-card"><b id="stat-stale">0</b><span>Не заходили на сайт 30+ дней</span></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="framed-panel rounded-2xl p-5 sm:p-6">
+          <h3 class="text-xs font-semibold uppercase tracking-widest text-sky-200 mb-4">По ролям</h3>
+          <div id="stats-roles-bars"></div>
+        </div>
+        <div class="framed-panel rounded-2xl p-5 sm:p-6">
+          <h3 class="text-xs font-semibold uppercase tracking-widest text-sky-200 mb-4">По отделениям</h3>
+          <div id="stats-dept-bars"></div>
+        </div>
+      </div>
+
+      <div id="stats-detail-panel" class="hidden framed-panel rounded-2xl p-5 sm:p-6">
+        <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-sky-200/15">
+          <h3 class="text-sm font-semibold text-white">Сотрудники — <span id="stats-detail-title" class="text-sky-200"></span></h3>
+          <button type="button" onclick="closeStatsDetail()" class="text-xs text-slate-400 hover:text-white cursor-pointer">Закрыть ✕</button>
+        </div>
+        <div id="stats-detail-list" class="space-y-2.5"></div>
       </div>
     </div>
 
@@ -1489,9 +1557,6 @@ form button[type=submit]:hover:not(:disabled){transform:translateY(-1px);filter:
     });
 
     // Резервный список ролей (при наличии таблицы user_roles в Supabase приоритет у неё)
-    // Список ролей больше не хранится в коде страницы — только в таблице
-    // user_roles на Supabase (защищена RLS). Этот объект — просто подстраховка
-    // на случай сбоя сети при запросе к базе, поэтому он пуст.
     const fallbackRoles = {};
 
     const managerResources = [
@@ -1672,6 +1737,7 @@ form button[type=submit]:hover:not(:disabled){transform:translateY(-1px);filter:
       }
     ];
 
+    const NEWS_LASTSEEN_PREFIX = "cgb_privolzhsk_news_lastseen_";
     const NEWS_STORAGE_KEY = "cgb_privolzhsk_news_v1";
     const NEWS_MONTH_KEY = "cgb_privolzhsk_news_month_v1";
     let factionNewsList = [...defaultNewsItems];
@@ -1826,6 +1892,45 @@ form button[type=submit]:hover:not(:disabled){transform:translateY(-1px);filter:
       } catch (_) {}
     }
 
+    function getNewsLastSeen() {
+      if (!currentUserEmail) return 0;
+      try {
+        const raw = localStorage.getItem(NEWS_LASTSEEN_PREFIX + currentUserEmail);
+        return raw ? Number(raw) || 0 : 0;
+      } catch (_) { return 0; }
+    }
+
+    function setNewsLastSeen(ts) {
+      if (!currentUserEmail) return;
+      try { localStorage.setItem(NEWS_LASTSEEN_PREFIX + currentUserEmail, String(ts)); } catch (_) {}
+    }
+
+    function updateNewsBadge() {
+      const badge = document.getElementById('news-badge');
+      if (!badge) return;
+      const lastSeen = getNewsLastSeen();
+      const unread = factionNewsList.filter((n) => {
+        const t = n.created_at ? new Date(n.created_at).getTime() : 0;
+        return t > lastSeen;
+      }).length;
+
+      if (unread > 0 && currentPage !== 'news') {
+        badge.textContent = unread > 9 ? '9+' : String(unread);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function markNewsAsRead() {
+      const latest = factionNewsList.reduce((max, n) => {
+        const t = n.created_at ? new Date(n.created_at).getTime() : 0;
+        return t > max ? t : max;
+      }, Date.now());
+      setNewsLastSeen(latest);
+      updateNewsBadge();
+    }
+
     function renderNewsViews() {
       const track = document.getElementById('news-ticker-track');
       const fullList = document.getElementById('news-full-list');
@@ -1856,6 +1961,8 @@ form button[type=submit]:hover:not(:disabled){transform:translateY(-1px);filter:
         const durationSec = Math.max(24, baseItems.length * 9);
         track.style.setProperty('--news-dur', `${durationSec}s`);
       }
+
+      updateNewsBadge();
 
       if (fullList) {
         if (factionNewsList.length === 0) {
@@ -1992,16 +2099,17 @@ form button[type=submit]:hover:not(:disabled){transform:translateY(-1px);filter:
     }
 
     function switchPage(page) {
-      const validPage = ['navigator', 'meds', 'oath', 'news', 'cabinet'].includes(page) ? page : 'navigator';
+      const validPage = ['navigator', 'meds', 'oath', 'news', 'stats', 'cabinet'].includes(page) ? page : 'navigator';
       currentPage = validPage;
 
       document.getElementById('page-navigator').classList.toggle('hidden', validPage !== 'navigator');
       document.getElementById('page-meds').classList.toggle('hidden', validPage !== 'meds');
       document.getElementById('page-oath').classList.toggle('hidden', validPage !== 'oath');
       document.getElementById('page-news').classList.toggle('hidden', validPage !== 'news');
+      document.getElementById('page-stats').classList.toggle('hidden', validPage !== 'stats');
       document.getElementById('page-cabinet').classList.toggle('hidden', validPage !== 'cabinet');
 
-      ['navigator', 'meds', 'oath', 'news', 'cabinet'].forEach((key) => {
+      ['navigator', 'meds', 'oath', 'news', 'stats', 'cabinet'].forEach((key) => {
         const tab = document.getElementById(`tab-${key}`);
         if (!tab) return;
         tab.className = key === validPage
@@ -2015,6 +2123,9 @@ form button[type=submit]:hover:not(:disabled){transform:translateY(-1px);filter:
         renderOathSayLines();
       } else if (validPage === 'news') {
         renderNewsViews();
+        markNewsAsRead();
+      } else if (validPage === 'stats') {
+        renderManagerStats();
       }
     }
 
@@ -2230,6 +2341,152 @@ form button[type=submit]:hover:not(:disabled){transform:translateY(-1px);filter:
       }
     }
 
+    const statsBarRows = {};
+
+    function renderBars(containerId, rows, barClass, clickable) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      statsBarRows[containerId] = rows;
+      if (rows.length === 0) {
+        el.innerHTML = '<p class="text-xs text-slate-400">Нет данных</p>';
+        return;
+      }
+      const max = Math.max(...rows.map(r => r.count), 1);
+      el.innerHTML = rows.map((r, idx) => `
+        <div class="bar-row${clickable ? ' bar-row--clickable' : ''}"${clickable ? ` onclick="handleStatsBarClick('${containerId}', ${idx})"` : ''}>
+          <span class="bar-label">${escapeHtml(r.label)}</span>
+          <div class="bar-track"><div class="bar-fill ${barClass || ''}" style="width:${Math.round((r.count / max) * 100)}%"></div></div>
+          <span class="bar-value">${r.count}</span>
+        </div>
+      `).join('');
+    }
+
+    function handleStatsBarClick(containerId, idx) {
+      const row = (statsBarRows[containerId] || [])[idx];
+      if (!row) return;
+      showStatsDetail(row.label, row.employees || []);
+    }
+
+    function showStatsDetail(title, employees) {
+      const panel = document.getElementById('stats-detail-panel');
+      document.getElementById('stats-detail-title').textContent = title;
+      const listEl = document.getElementById('stats-detail-list');
+
+      if (employees.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400">Нет сотрудников в этой группе</p>';
+      } else {
+        listEl.innerHTML = employees.map((p) => `
+          <div class="rounded-xl bg-[#061326]/75 border border-sky-200/15 p-3 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-white truncate">${escapeHtml(p.nickname || '(никнейм не указан)')}</p>
+              <p class="text-xs text-slate-400 truncate">${escapeHtml(p.position || 'Должность не указана')}</p>
+            </div>
+            <span class="text-xs text-sky-200/70 shrink-0 truncate max-w-[180px]">${escapeHtml(p.email)}</span>
+          </div>
+        `).join('');
+      }
+
+      panel.classList.remove('hidden');
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function closeStatsDetail() {
+      document.getElementById('stats-detail-panel').classList.add('hidden');
+    }
+
+    function getMondayISO() {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).formatToParts(new Date());
+      const y = +parts.find((p) => p.type === 'year').value;
+      const m = +parts.find((p) => p.type === 'month').value;
+      const d = +parts.find((p) => p.type === 'day').value;
+      const todayUTC = new Date(Date.UTC(y, m - 1, d));
+      const dow = todayUTC.getUTCDay();
+      const diffToMonday = dow === 0 ? 6 : dow - 1;
+      todayUTC.setUTCDate(todayUTC.getUTCDate() - diffToMonday);
+      return todayUTC.toISOString().slice(0, 10);
+    }
+
+    async function ensureWeeklySnapshot(currentTotal) {
+      const weekStart = getMondayISO();
+      try {
+        const { data: existing } = await supabaseClient
+          .from('weekly_headcount')
+          .select('count')
+          .eq('week_start', weekStart)
+          .maybeSingle();
+
+        if (existing) return { weekStart, mondayCount: existing.count };
+
+        const { data: inserted, error } = await supabaseClient
+          .from('weekly_headcount')
+          .insert([{ week_start: weekStart, count: currentTotal }])
+          .select('count')
+          .maybeSingle();
+
+        if (!error && inserted) return { weekStart, mondayCount: inserted.count };
+        return { weekStart, mondayCount: currentTotal };
+      } catch (_) {
+        return { weekStart, mondayCount: currentTotal };
+      }
+    }
+
+    function isMinistryStaff(profile) {
+      return (profile?.department || '').trim().toLowerCase() === 'министерский состав';
+    }
+
+    async function renderManagerStats() {
+      if (currentRole !== 'manager') return;
+      closeStatsDetail();
+
+      const list = managerProfilesCache.filter((p) => !isMinistryStaff(p));
+      const now = Date.now();
+      const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
+
+      const total = list.length;
+      const withSanctions = list.filter((p) => {
+        const s = (p.sanctions || '').trim();
+        return s && s !== 'Взысканий нет';
+      }).length;
+      const staleProfiles = list.filter((p) => {
+        const ref = p.last_seen_at || p.updated_at;
+        if (!ref) return true;
+        const d = new Date(ref).getTime();
+        return Number.isNaN(d) || (now - d) > THIRTY_DAYS;
+      }).length;
+
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-sanctions').textContent = withSanctions;
+      document.getElementById('stat-stale').textContent = staleProfiles;
+
+      const snapshot = await ensureWeeklySnapshot(total);
+      const growth = total - snapshot.mondayCount;
+      const growthEl = document.getElementById('stat-growth');
+      const growthSubEl = document.getElementById('stat-growth-sub');
+      growthEl.textContent = growth > 0 ? `+${growth}` : `${growth}`;
+      growthEl.className = growth > 0 ? 'growth-pos' : growth < 0 ? 'growth-neg' : 'growth-zero';
+      growthSubEl.textContent = `Пн ${formatDateRu(snapshot.weekStart)}: ${snapshot.mondayCount} → сейчас: ${total}`;
+
+      const managerList = list.filter((p) => p.role === 'manager');
+      const workerList = list.filter((p) => p.role !== 'manager');
+      renderBars('stats-roles-bars', [
+        { label: 'Сотрудники', count: workerList.length, employees: workerList },
+        { label: 'Руководство', count: managerList.length, employees: managerList }
+      ], 'amber', true);
+
+      const deptMap = new Map();
+      list.forEach((p) => {
+        const dept = (p.department || '').trim() || 'Не указано';
+        if (!deptMap.has(dept)) deptMap.set(dept, []);
+        deptMap.get(dept).push(p);
+      });
+      const deptRows = Array.from(deptMap.entries())
+        .map(([label, employees]) => ({ label, count: employees.length, employees }))
+        .sort((a, b) => b.count - a.count);
+      renderBars('stats-dept-bars', deptRows, null, true);
+    }
+
     function fillManagerFormFromProfile(profile) {
       document.getElementById('mgr-email').value = profile?.email || '';
       document.getElementById('mgr-nickname').value = profile?.nickname || '';
@@ -2307,14 +2564,15 @@ form button[type=submit]:hover:not(:disabled){transform:translateY(-1px);filter:
     }
 
     document.addEventListener('click', (e) => {
-      const wrap = document.getElementById('mgr-employee-custom-select');
-      if (wrap && !wrap.contains(e.target)) {
-        closeEmployeeDropdown();
-      }
+      document.querySelectorAll('.custom-select.is-open').forEach((wrap) => {
+        if (!wrap.contains(e.target)) wrap.classList.remove('is-open');
+      });
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeEmployeeDropdown();
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.custom-select.is-open').forEach((wrap) => wrap.classList.remove('is-open'));
+      }
     });
 
     async function loadAllProfilesForManager() {
@@ -2339,6 +2597,7 @@ form button[type=submit]:hover:not(:disabled){transform:translateY(-1px);filter:
             if (!em) return;
             mapByEmail.set(em, {
               email: em,
+              role: r.role === 'manager' ? 'manager' : 'worker',
               nickname: '',
               department: '',
               position: '',
@@ -2358,6 +2617,7 @@ form button[type=submit]:hover:not(:disabled){transform:translateY(-1px);filter:
         }
 
         managerProfilesCache = Array.from(mapByEmail.values());
+        renderManagerStats();
         const currentSelected = document.getElementById('mgr-email').value.trim().toLowerCase();
         const validSelected = currentSelected && mapByEmail.has(currentSelected) ? currentSelected : '';
 
@@ -2525,6 +2785,7 @@ form button[type=submit]:hover:not(:disabled){transform:translateY(-1px);filter:
         welcomeTitle.textContent = "Панель руководства ЦГБ";
         welcomeSub.textContent = "Полный доступ к кадровым таблицам, расписанию новостей, чёрному списку МЗ и общим ресурсам";
         mgrEditor.classList.remove('hidden');
+        document.getElementById('tab-stats').classList.remove('hidden');
         cabinetHint.textContent = "Просмотр своего профиля + редактирование карточек";
         newsForm?.classList.remove('hidden');
         if (newsHint) newsHint.textContent = "Публикация, удаление и просмотр новостей фракции";
@@ -2535,6 +2796,9 @@ form button[type=submit]:hover:not(:disabled){transform:translateY(-1px);filter:
         welcomeTitle.textContent = "Рабочее пространство сотрудника";
         welcomeSub.textContent = "Быстрый доступ к таблицам отчётности, уставу и разделам форума";
         mgrEditor.classList.add('hidden');
+        document.getElementById('tab-stats').classList.add('hidden');
+        document.getElementById('page-stats').classList.add('hidden');
+        if (currentPage === 'stats') switchPage('navigator');
         cabinetHint.textContent = "Только просмотр";
         newsForm?.classList.add('hidden');
         if (newsHint) newsHint.textContent = "Просмотр актуальных новостей фракции (публиковать и удалять может только руководство)";
@@ -2542,6 +2806,14 @@ form button[type=submit]:hover:not(:disabled){transform:translateY(-1px);filter:
 
       renderCards();
       renderNewsViews();
+    }
+
+    async function markLastSeen(email) {
+      try {
+        await supabaseClient
+          .from('employee_profiles')
+          .upsert({ email, last_seen_at: new Date().toISOString() }, { onConflict: 'email' });
+      } catch (_) {}
     }
 
     async function handleSession(session) {
@@ -2586,6 +2858,7 @@ form button[type=submit]:hover:not(:disabled){transform:translateY(-1px);filter:
       headerAuth.classList.add('flex');
       applyRoleUI(role, session.user.email);
 
+      await markLastSeen(session.user.email);
       await loadFactionNews();
       await loadOwnProfile(session.user.email);
       if (role === 'manager') {
